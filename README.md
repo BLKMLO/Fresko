@@ -19,22 +19,25 @@ dès qu'un nouveau chapitre est publié. Un appui, et vous lisez.
 ```
   Fresko                                              ⚙
   Vérifié il y a 4 min
-
   🔍 Rechercher une œuvre
 
   À lire 2
-  ▇▇▇  La Tour sans fin                     aujourd'hui
-  ▇▇▇  Ch. 142 🔒
-  ▇▇▇  Asura Scans
+  ┌───────────────┐   ┌───────────────┐
+  │               │   │               │
+  │  couverture   │   │  couverture   │
+  │               │   │               │
+  ▐ Ch. 142 🔒 ▌  │   ▐ Ch. 87 ▌      │
+  └───────────────┘   └───────────────┘
+  La Tour sans fin    Le Dernier Héritier
+  aujourd'hui · Asura 2 j · SaiyanManga
 
-  ▇▇▇  Le Dernier Héritier                          2 j
-  ▇▇▇  Ch. 87
-  ▇▇▇  SaiyanManga
-
-  À jour 1
-  ▇▇   Lame d'Écume                                45 j
-  ▇▇   Ch. 63
-       Demonic Scans
+  À jour 3
+  ┌─────────┐  ┌─────────┐  ┌─────────┐
+  │         │  │         │  │         │
+  ▐ Ch. 63 ▌│  ▐ Ch. 12 ▌│  ▐ Ch. 8 ▌ │
+  └─────────┘  └─────────┘  └─────────┘
+  Lame d'Écume Nuit Rouge   Le Phare
+  45 j         6 j          120 j
 ```
 
 *Maquette de l'écran principal ; titres d'œuvres fictifs, à titre d'illustration.*
@@ -216,3 +219,6 @@ Ajouter une source : créer `sources/<nom>/`, implémenter
 `com.fresko.core.source.Source`, puis la déclarer dans `settings.gradle.kts`,
 `app/build.gradle.kts` et `SourceRegistry.kt`. L'interface, la vérification et
 les réglages s'adaptent seuls.
+
+Police des titres : [Bricolage Grotesque](https://github.com/ateliertriay/bricolage),
+sous licence [SIL OFL 1.1](licenses/BricolageGrotesque-OFL.txt).

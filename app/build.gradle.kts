@@ -95,6 +95,7 @@ tasks.withType<Test>().configureEach {
     )
     if (project.hasProperty("screenshots")) {
         systemProperty("fresko.screenshots.dir", layout.buildDirectory.dir("screenshots").get().asFile.path)
+        project.findProperty("covers")?.let { systemProperty("fresko.covers.dir", it) }
     } else {
         exclude("**/screenshots/**")
     }

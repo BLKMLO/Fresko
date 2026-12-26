@@ -12,19 +12,31 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -33,13 +45,14 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -57,10 +70,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -70,6 +83,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.fresko.app.R
 import com.fresko.app.challenge.ChallengeActivity
 import com.fresko.app.ui.components.Cover
+import com.fresko.app.ui.components.CoverWithChapter
 import com.fresko.app.ui.components.EarlyAccessIcon
 import com.fresko.app.ui.components.Placeholder
 import com.fresko.app.ui.components.daysSince
@@ -186,98 +200,55 @@ fun LibraryContent(state: LibraryUiState, actions: LibraryActions, initialSelect
     val refreshing = state.manualCheck == ManualCheck.RUNNING ||
         (state.manualCheck == ManualCheck.WAITING && !waitingLong)
 
-    Scaffold(containerColor = MaterialTheme.colorScheme.background) { padding ->
-        PullToRefreshBox(
-            isRefreshing = refreshing,
-            onRefresh = actions.onRefresh,
-            modifier = Modifier.fillMaxSize().padding(padding),
+    val columns = ((LocalConfiguration.current.screenWidthDp - 32) / 120).coerceAtLeast(3)
+
+    Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
+        contentWindowInsets = WindowInsets(0),
+    ) { padding ->
+        Column(
+            Modifier
+                .padding(padding)
+                .fillMaxSize()
+                .windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Horizontal)),
         ) {
-            LazyColumn(
-                Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(bottom = 32.dp),
-            ) {
-                item(key = "header") { Header(state, actions.onOpenSettings) }
-                state.linking?.let { target ->
-                    item(key = "linking") {
-                        Notice(
-                            "Ajouter une source",
-                            target.entity.title,
-                            action = "Annuler", onAction = actions.onCancelLink,
+            // Reste bleu sous la barre d'état pendant le défilement (icônes système blanches).
+            Spacer(
+                Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.primaryContainer)
+                    .windowInsetsTopHeight(WindowInsets.statusBars),
+            )
+            PullToRefreshBox(isRefreshing = refreshing, onRefresh = actions.onRefresh, modifier = Modifier.fillMaxSize()) {
+                LazyColumn(
+                    Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(
+                        bottom = 32.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding(),
+                    ),
+                ) {
+                    item(key = "top") {
+                        TopBlock(state, actions, waitingLong, onSelect = { selectedKey = it })
+                    }
+                    if (state.isSearching) {
+                        searchResults(
+                            state, actions, columns,
+                            onSelect = { selectedKey = it },
+                            onLink = { info ->
+                                val target = state.linking?.key
+                                actions.onLink(info)
+                                selectedKey = target // la fiche se rouvre avec la nouvelle source
+                            },
                         )
-                    }
-                }
-                for ((host, url) in state.pendingChallenges) {
-                    item(key = "challenge:$host") {
-                        Notice(
-                            "Vérification anti-robot", host,
-                            action = "Ouvrir", onAction = { actions.onSolveChallenge(url) },
-                        )
-                    }
-                }
-                if (state.manualCheck == ManualCheck.WAITING && waitingLong) {
-                    item(key = "waiting") {
-                        Notice("Pas de connexion", action = "Annuler", onAction = actions.onCancelCheck)
-                    }
-                }
-                if (state.notificationsOff && state.tracked.isNotEmpty()) {
-                    item(key = "notifoff") {
-                        Notice("Notifications désactivées", action = "Activer", onAction = actions.onOpenNotificationSettings)
-                    }
-                }
-                if (!state.isSearching) {
-                    for (err in state.sourceErrors) {
-                        item(key = "srcerr:" + err.source.id.value) {
-                            Notice("${err.source.name} : échec de la vérification", err.message, error = true)
+                    } else {
+                        val upToDate = state.upToDate
+                        if (upToDate.isNotEmpty()) {
+                            item(key = "title_uptodate") { SectionTitle("À jour", upToDate.size) }
+                            shelf("t", upToDate, columns, onSelect = { selectedKey = it })
                         }
-                    }
-                    if (state.worksInError > 0) {
-                        val pl = if (state.worksInError > 1) "s" else ""
-                        item(key = "workerr") { Notice("${state.worksInError} œuvre$pl non vérifiée$pl", error = true) }
-                    }
-                }
-                item(key = "search") {
-                    SearchField(
-                        query = state.query,
-                        onChange = actions.onQueryChange,
-                        onClear = actions.onClearQuery,
-                    )
-                }
-                if (state.isSearching) {
-                    searchResults(
-                        state, actions,
-                        onSelect = { selectedKey = it },
-                        onLink = { info ->
-                            val target = state.linking?.key
-                            actions.onLink(info)
-                            selectedKey = target // la fiche se rouvre avec la nouvelle source
-                        },
-                    )
-                } else if (state.tracked.isEmpty()) {
-                    item(key = "empty") { EmptyState(state.enabledSources.isNotEmpty(), actions.onRestoreBackup) }
-                } else {
-                    val toRead = state.toRead
-                    val upToDate = state.upToDate
-                    if (toRead.isNotEmpty()) {
-                        item(key = "title_toread") {
-                            SectionTitle("À lire", toRead.size, Modifier.animateItem())
+                        if (state.hiddenCount > 0) {
+                            item(key = "hidden") {
+                                val s = if (state.hiddenCount > 1) "s" else ""
+                                Hint("${state.hiddenCount} œuvre$s masquée$s (source désactivée)")
+                            }
                         }
-                        items(toRead, key = { "t:" + itemKey(it) }) { item ->
-                            TrackedRow(item, onClick = { selectedKey = item.key }, modifier = Modifier.animateItem())
-                        }
-                    }
-                    if (upToDate.isNotEmpty()) {
-                        item(key = "title_uptodate") {
-                            SectionTitle("À jour", upToDate.size, Modifier.animateItem())
-                        }
-                        items(upToDate, key = { "t:" + itemKey(it) }) { item ->
-                            TrackedRow(item, onClick = { selectedKey = item.key }, modifier = Modifier.animateItem())
-                        }
-                    }
-                }
-                if (!state.isSearching && state.hiddenCount > 0) {
-                    item(key = "hidden") {
-                        val s = if (state.hiddenCount > 1) "s" else ""
-                        Hint("${state.hiddenCount} œuvre$s masquée$s (source désactivée)")
                     }
                 }
             }
@@ -316,6 +287,7 @@ private fun itemKey(item: TrackedItem): String =
 private fun LazyListScope.searchResults(
     state: LibraryUiState,
     actions: LibraryActions,
+    columns: Int,
     onSelect: (WorkKey) -> Unit,
     onLink: (WorkInfo) -> Unit,
 ) {
@@ -329,9 +301,7 @@ private fun LazyListScope.searchResults(
     }
     if (state.matchingTracked.isNotEmpty()) {
         item(key = "title_matching") { SectionTitle("Déjà suivies", state.matchingTracked.size) }
-        items(state.matchingTracked, key = { "m:" + itemKey(it) }) { item ->
-            TrackedRow(item, onClick = { onSelect(item.key) }, modifier = Modifier.animateItem())
-        }
+        shelf("m", state.matchingTracked, columns, onSelect)
     }
     for (section in state.search) {
         val sid = section.source.id.value
@@ -371,7 +341,172 @@ private fun LazyListScope.searchResults(
     }
 }
 
-/** Message sous l'en-tête (réseau, notifications, anti-robot, échec…), avec une action éventuelle. */
+/** Rangées de couvertures. */
+private fun LazyListScope.shelf(
+    prefix: String,
+    works: List<TrackedItem>,
+    columns: Int,
+    onSelect: (WorkKey) -> Unit,
+) {
+    items(works.chunked(columns), key = { row -> "$prefix:" + itemKey(row.first()) }) { row ->
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            for (item in row) {
+                Column(Modifier.weight(1f).clickable { onSelect(item.key) }) {
+                    WorkCover(item, Modifier.fillMaxWidth().aspectRatio(0.7f))
+                    Text(
+                        item.entity.title,
+                        style = MaterialTheme.typography.titleSmall,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(top = 8.dp),
+                    )
+                    WorkDetail(item, MaterialTheme.colorScheme.onSurfaceVariant, MaterialTheme.colorScheme.error)
+                }
+            }
+            repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
+        }
+    }
+}
+
+@Composable
+private fun WorkCover(item: TrackedItem, modifier: Modifier) {
+    val e = item.entity
+    CoverWithChapter(
+        item.cover.entity.coverUrl, e.title, item.cover.source.id,
+        chapter = if (e.chapterUrl != null) shortChapter(e.chapterNumber, e.chapterLabel) else null,
+        unread = item.isUnread,
+        early = e.chapterEarlyAccess,
+        modifier = modifier,
+    )
+}
+
+/**
+ * Jours depuis le dernier chapitre, ou échec de la vérification (cause dans la fiche) ; puis les
+ * sites si [withSources] (source en tête d'abord).
+ */
+@Composable
+private fun WorkDetail(item: TrackedItem, color: Color, errorColor: Color, withSources: Boolean = false) {
+    val failed = item.inError.isNotEmpty()
+    val text = listOfNotNull(
+        if (failed) "Non vérifiée" else item.entity.chapterPublishedAt?.let { daysSince(it) },
+        (listOf(item.lead) + (item.members - item.lead)).joinToString(", ") { it.source.name }.takeIf { withSources },
+    ).joinToString(" · ")
+    if (text.isEmpty()) return
+    Text(
+        text,
+        style = MaterialTheme.typography.bodySmall,
+        color = if (failed) errorColor else color,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+    )
+}
+
+/** Bloc bleu : titre, messages, recherche et chapitres à lire. */
+@Composable
+private fun TopBlock(
+    state: LibraryUiState,
+    actions: LibraryActions,
+    waitingLong: Boolean,
+    onSelect: (WorkKey) -> Unit,
+) {
+    // Rien à montrer dessous : le bleu occupe tout l'écran.
+    val empty = state.tracked.isEmpty() && state.hiddenCount == 0 && !state.isSearching
+    val minHeight = if (empty) LocalConfiguration.current.screenHeightDp.dp else 0.dp
+    Surface(color = MaterialTheme.colorScheme.primaryContainer, modifier = Modifier.fillMaxWidth().heightIn(min = minHeight)) {
+        Column(Modifier.padding(bottom = 20.dp)) {
+            Header(state, actions.onOpenSettings)
+            Notices(state, actions, waitingLong)
+            SearchField(state.query, onChange = actions.onQueryChange, onClear = actions.onClearQuery)
+            if (!state.isSearching) {
+                val toRead = state.toRead
+                when {
+                    state.tracked.isEmpty() -> EmptyState(state.enabledSources.isNotEmpty(), actions.onRestoreBackup)
+                    toRead.size == 1 -> OnlyUnread(toRead.single(), onSelect)
+                    toRead.isNotEmpty() -> UnreadShelf(toRead, onSelect)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun UnreadShelf(works: List<TrackedItem>, onSelect: (WorkKey) -> Unit) {
+    SectionTitle("À lire", works.size)
+    LazyRow(
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        items(works, key = { itemKey(it) }) { item ->
+            Column(Modifier.width(152.dp).animateItem().clickable { onSelect(item.key) }) {
+                WorkCover(item, Modifier.fillMaxWidth().aspectRatio(0.7f))
+                Text(
+                    item.entity.title,
+                    style = MaterialTheme.typography.titleMedium,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(top = 10.dp),
+                )
+                WorkDetail(item, onBlockMuted(), MaterialTheme.colorScheme.tertiaryContainer, withSources = true)
+            }
+        }
+    }
+}
+
+/** Un seul chapitre à lire : il prend toute la largeur. */
+@Composable
+private fun OnlyUnread(item: TrackedItem, onSelect: (WorkKey) -> Unit) {
+    SectionTitle("À lire", 1)
+    Row(
+        Modifier.fillMaxWidth().clickable { onSelect(item.key) }.padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        WorkCover(item, Modifier.width(152.dp).aspectRatio(0.7f))
+        Column(Modifier.weight(1f).padding(start = 18.dp)) {
+            Text(
+                item.entity.title,
+                style = MaterialTheme.typography.headlineMedium,
+                maxLines = 4,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Spacer(Modifier.height(8.dp))
+            WorkDetail(item, onBlockMuted(), MaterialTheme.colorScheme.tertiaryContainer, withSources = true)
+        }
+    }
+}
+
+/** Texte secondaire sur le bloc bleu. */
+@Composable
+private fun onBlockMuted(): Color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.78f)
+
+@Composable
+private fun Notices(state: LibraryUiState, actions: LibraryActions, waitingLong: Boolean) {
+    state.linking?.let {
+        Notice("Ajouter une source", it.entity.title, action = "Annuler", onAction = actions.onCancelLink)
+    }
+    for ((host, url) in state.pendingChallenges) {
+        Notice("Vérification anti-robot", host, action = "Ouvrir", onAction = { actions.onSolveChallenge(url) })
+    }
+    if (state.manualCheck == ManualCheck.WAITING && waitingLong) {
+        Notice("Pas de connexion", action = "Annuler", onAction = actions.onCancelCheck)
+    }
+    if (state.notificationsOff && state.tracked.isNotEmpty()) {
+        Notice("Notifications désactivées", action = "Activer", onAction = actions.onOpenNotificationSettings)
+    }
+    if (!state.isSearching) {
+        for (err in state.sourceErrors) {
+            Notice("${err.source.name} : échec de la vérification", err.message, error = true)
+        }
+        if (state.worksInError > 0) {
+            val pl = if (state.worksInError > 1) "s" else ""
+            Notice("${state.worksInError} œuvre$pl non vérifiée$pl", error = true)
+        }
+    }
+}
+
+/** Message dans le bloc bleu (réseau, notifications, anti-robot, échec…), avec une action éventuelle. */
 @Composable
 private fun Notice(
     title: String,
@@ -380,32 +515,33 @@ private fun Notice(
     action: String? = null,
     onAction: () -> Unit = {},
 ) {
-    Surface(
-        shape = MaterialTheme.shapes.small,
-        color = MaterialTheme.colorScheme.surfaceContainer,
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+    val yellow = MaterialTheme.colorScheme.tertiaryContainer
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 4.dp)
+            .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.22f), MaterialTheme.shapes.small)
+            .heightIn(min = 48.dp)
+            .padding(start = 14.dp, end = if (action != null) 4.dp else 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Row(
-            Modifier.heightIn(min = 48.dp).padding(start = 14.dp, end = if (action != null) 4.dp else 14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(Modifier.weight(1f).padding(vertical = 8.dp)) {
+        if (error) {
+            Icon(Icons.Filled.Warning, contentDescription = null, tint = yellow, modifier = Modifier.padding(end = 12.dp).size(20.dp))
+        }
+        Column(Modifier.weight(1f).padding(vertical = 8.dp)) {
+            Text(title, style = MaterialTheme.typography.titleSmall)
+            if (text != null) {
                 Text(
-                    title,
-                    style = MaterialTheme.typography.titleSmall,
-                    color = if (error) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
+                    text,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = onBlockMuted(),
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
                 )
-                if (text != null) {
-                    Text(
-                        text,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
             }
-            if (action != null) TextButton(onClick = onAction) { Text(action) }
+        }
+        if (action != null) {
+            TextButton(onClick = onAction, colors = ButtonDefaults.textButtonColors(contentColor = yellow)) { Text(action) }
         }
     }
 }
@@ -413,33 +549,33 @@ private fun Notice(
 @Composable
 private fun Header(state: LibraryUiState, onOpenSettings: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 12.dp, bottom = 8.dp),
+        Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 12.dp, bottom = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
-            Text("Fresko", style = MaterialTheme.typography.headlineMedium)
+            Text("Fresko", style = MaterialTheme.typography.displaySmall)
             if (state.tracked.isNotEmpty() && state.lastCheck != null) {
                 Text(
                     "Vérifié ${relativeTime(state.lastCheck)}",
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = onBlockMuted(),
                 )
             }
         }
-        IconButton(onClick = onOpenSettings) {
-            Icon(Icons.Filled.Settings, contentDescription = "Réglages", tint = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
+        IconButton(onClick = onOpenSettings) { Icon(Icons.Filled.Settings, contentDescription = "Réglages") }
     }
 }
 
 @Composable
 private fun SearchField(query: String, onChange: (String) -> Unit, onClear: () -> Unit) {
     val keyboard = LocalSoftwareKeyboardController.current
+    val white = MaterialTheme.colorScheme.onPrimaryContainer
+    val field = white.copy(alpha = 0.16f)
     TextField(
         value = query,
         onValueChange = onChange,
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
-        placeholder = { Text("Rechercher une œuvre") },
+        placeholder = { Text("Rechercher une œuvre", maxLines = 1, overflow = TextOverflow.Ellipsis) },
         leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
         trailingIcon = {
             if (query.isNotEmpty()) {
@@ -451,93 +587,40 @@ private fun SearchField(query: String, onChange: (String) -> Unit, onClear: () -
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
         keyboardActions = KeyboardActions(onSearch = { keyboard?.hide() }),
         colors = TextFieldDefaults.colors(
-            focusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
-            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+            focusedContainerColor = field,
+            unfocusedContainerColor = field,
+            focusedTextColor = white,
+            unfocusedTextColor = white,
+            cursorColor = MaterialTheme.colorScheme.tertiaryContainer,
+            focusedPlaceholderColor = onBlockMuted(),
+            unfocusedPlaceholderColor = onBlockMuted(),
+            focusedLeadingIconColor = white,
+            unfocusedLeadingIconColor = white,
+            focusedTrailingIconColor = white,
+            unfocusedTrailingIconColor = white,
             focusedIndicatorColor = Color.Transparent,
             unfocusedIndicatorColor = Color.Transparent,
-            disabledIndicatorColor = Color.Transparent,
         ),
     )
 }
 
 @Composable
-private fun SectionTitle(
-    title: String,
-    count: Int?,
-    modifier: Modifier = Modifier,
-    trailing: @Composable () -> Unit = {},
-) {
+private fun SectionTitle(title: String, count: Int?, trailing: @Composable () -> Unit = {}) {
     Row(
-        modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 24.dp, bottom = 6.dp),
+        Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 22.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(title, style = MaterialTheme.typography.titleLarge)
+        Text(title, style = MaterialTheme.typography.headlineMedium)
         if (count != null) {
             Text(
                 count.toString(),
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.headlineMedium,
+                color = LocalContentColor.current.copy(alpha = 0.6f),
                 modifier = Modifier.padding(start = 8.dp),
             )
         }
         Spacer(Modifier.weight(1f))
         trailing()
-    }
-}
-
-/** Œuvre suivie : plus grande et en gras quand un chapitre est à lire, compacte sinon. */
-@Composable
-private fun TrackedRow(item: TrackedItem, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    val e = item.entity
-    val unread = item.isUnread
-    val muted = MaterialTheme.colorScheme.onSurfaceVariant
-    Row(
-        modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Cover(
-            item.cover.entity.coverUrl, e.title, item.cover.source.id,
-            width = if (unread) 64.dp else 48.dp, height = if (unread) 90.dp else 68.dp,
-        )
-        Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
-            Text(
-                e.title,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = if (unread) FontWeight.Bold else FontWeight.Normal,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Spacer(Modifier.height(2.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    shortChapter(e.chapterNumber, e.chapterLabel),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = if (unread) MaterialTheme.colorScheme.primary else muted,
-                    fontWeight = if (unread) FontWeight.Bold else FontWeight.Normal,
-                    maxLines = 1,
-                )
-                if (e.chapterEarlyAccess) EarlyAccessIcon(Modifier.padding(start = 4.dp))
-            }
-            Text(
-                // La source en tête d'abord.
-                (listOf(item.lead) + (item.members - item.lead)).joinToString(", ") { it.source.name },
-                style = MaterialTheme.typography.bodySmall,
-                color = muted,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            if (item.inError.isNotEmpty()) {
-                Text(
-                    "Échec de la vérification" +
-                        if (item.isGroup) " (${item.inError.joinToString(", ") { it.source.name }})" else "",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.error,
-                )
-            }
-        }
-        e.chapterPublishedAt?.let {
-            Text(daysSince(it), style = MaterialTheme.typography.bodySmall, color = muted, maxLines = 1)
-        }
     }
 }
 
@@ -555,9 +638,9 @@ private fun SearchResultRow(
         modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Cover(info.coverUrl, info.title, info.key.sourceId, width = 48.dp, height = 68.dp)
+        Cover(info.coverUrl, info.title, info.key.sourceId, Modifier.size(60.dp, 86.dp))
         Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
-            Text(info.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Normal, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(info.title, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
             info.latestChapter?.let { ch ->
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
@@ -568,18 +651,20 @@ private fun SearchResultRow(
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f, fill = false),
                     )
-                    if (ch.isEarlyAccess) EarlyAccessIcon(Modifier.padding(start = 4.dp))
+                    if (ch.isEarlyAccess) {
+                        EarlyAccessIcon(Modifier.padding(start = 4.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
                 }
             }
         }
         when {
             linking && result.inLinkedGroup -> TextButton(onClick = {}, enabled = false) { Text("Liée") }
-            linking -> FilledTonalButton(onClick = onLink, shape = MaterialTheme.shapes.small) { Text("Lier") }
+            linking -> Button(onClick = onLink, shape = MaterialTheme.shapes.small) { Text("Lier") }
             result.tracked -> TextButton(
                 onClick = onOpenTracked,
                 colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurfaceVariant),
             ) { Text("Suivie") }
-            else -> FilledTonalButton(onClick = onTrack, shape = MaterialTheme.shapes.small) { Text("Suivre") }
+            else -> Button(onClick = onTrack, shape = MaterialTheme.shapes.small) { Text("Suivre") }
         }
     }
 }
@@ -590,7 +675,7 @@ private fun PlaceholderRow() {
         Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Placeholder(Modifier.size(48.dp, 68.dp))
+        Placeholder(Modifier.size(60.dp, 86.dp))
         Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
             Placeholder(Modifier.fillMaxWidth(0.8f).height(14.dp))
             Spacer(Modifier.height(8.dp))
@@ -605,31 +690,31 @@ private fun Hint(text: String) {
         text,
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+        modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
     )
 }
 
 @Composable
 private fun EmptyState(hasSource: Boolean, onRestoreBackup: () -> Unit) {
     Column(
-        Modifier.fillMaxWidth().padding(horizontal = 32.dp, vertical = 64.dp),
+        Modifier.fillMaxWidth().padding(horizontal = 32.dp).padding(top = 40.dp, bottom = 12.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Image(
             painter = painterResource(R.drawable.fresko_mascot),
             contentDescription = null,
-            modifier = Modifier.size(160.dp),
+            modifier = Modifier.size(220.dp),
         )
-        Spacer(Modifier.height(20.dp))
-        Text("Aucune œuvre suivie", style = MaterialTheme.typography.titleLarge)
-        Spacer(Modifier.height(4.dp))
+        Spacer(Modifier.height(24.dp))
         Text(
-            if (hasSource) "Cherchez un titre pour commencer." else "Activez une source dans les réglages.",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            if (hasSource) "Cherchez un titre" else "Activez une source dans les réglages",
+            style = MaterialTheme.typography.headlineMedium,
             textAlign = TextAlign.Center,
         )
         Spacer(Modifier.height(12.dp))
-        TextButton(onClick = onRestoreBackup) { Text("Restaurer une sauvegarde") }
+        TextButton(
+            onClick = onRestoreBackup,
+            colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.tertiaryContainer),
+        ) { Text("Restaurer une sauvegarde") }
     }
 }

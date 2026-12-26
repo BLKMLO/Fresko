@@ -6,41 +6,43 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.fresko.app.BuildConfig
+import com.fresko.app.ui.components.MainButton
 import com.fresko.app.ui.components.relativeTime
 import com.fresko.core.model.SourceId
 import com.fresko.feature.checker.ManualCheck
@@ -88,7 +90,6 @@ val BACKUP_MIME_TYPES = arrayOf("application/json", "text/plain", "application/o
 private fun exportFileName(): String =
     "fresko-sauvegarde-" + java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.FRANCE).format(Date()) + ".json"
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsContent(
     state: SettingsUiState,
@@ -103,16 +104,31 @@ fun SettingsContent(
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
+        contentWindowInsets = WindowInsets.navigationBars,
         topBar = {
-            TopAppBar(
-                title = { Text("Réglages", style = MaterialTheme.typography.titleLarge) },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Retour")
+            Surface(color = MaterialTheme.colorScheme.primaryContainer) {
+                Column(Modifier.fillMaxWidth().statusBarsPadding().padding(bottom = 20.dp)) {
+                    Row(
+                        Modifier.padding(start = 4.dp, end = 16.dp, top = 12.dp, bottom = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        IconButton(onClick = onBack) {
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Retour")
+                        }
+                        Text("Réglages", style = MaterialTheme.typography.displaySmall, modifier = Modifier.padding(start = 4.dp))
                     }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
-            )
+                    MainButton(
+                        when (state.manualCheck) {
+                            ManualCheck.RUNNING -> "Vérification en cours…"
+                            ManualCheck.WAITING -> "En attente de connexion…"
+                            ManualCheck.IDLE -> "Vérifier maintenant"
+                        },
+                        onClick = onCheckNow,
+                        enabled = state.manualCheck == ManualCheck.IDLE,
+                        modifier = Modifier.padding(horizontal = 16.dp),
+                    )
+                }
+            }
         },
     ) { padding ->
         Column(
@@ -121,6 +137,15 @@ fun SettingsContent(
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState()),
         ) {
+            SectionLabel("Fréquence")
+            IntervalPicker(state.intervalMinutes, onInterval)
+            SettingRow("Wi-Fi uniquement", onClick = { onWifiOnly(!state.wifiOnly) }) {
+                Switch(checked = state.wifiOnly, onCheckedChange = onWifiOnly)
+            }
+            SettingRow("Optimisation de la batterie", onClick = {
+                runCatching { context.startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)) }
+            })
+
             SectionLabel("Sources")
             for (s in state.sources) {
                 val works = "${s.trackedCount} œuvre${if (s.trackedCount > 1) "s" else ""}"
@@ -130,26 +155,6 @@ fun SettingsContent(
                     error = s.error.takeIf { s.enabled },
                     onClick = { onToggleSource(s.id, !s.enabled) },
                 ) { Switch(checked = s.enabled, onCheckedChange = { onToggleSource(s.id, it) }) }
-            }
-
-            SectionLabel("Vérification")
-            IntervalRow(state.intervalMinutes, onInterval)
-            SettingRow("Wi-Fi uniquement", onClick = { onWifiOnly(!state.wifiOnly) }) {
-                Switch(checked = state.wifiOnly, onCheckedChange = onWifiOnly)
-            }
-            SettingRow("Optimisation de la batterie", onClick = {
-                runCatching { context.startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)) }
-            })
-            SettingRow(
-                when (state.manualCheck) {
-                    ManualCheck.RUNNING -> "Vérification en cours…"
-                    ManualCheck.WAITING -> "En attente de connexion…"
-                    ManualCheck.IDLE -> "Vérifier maintenant"
-                },
-                enabled = state.manualCheck == ManualCheck.IDLE,
-                onClick = onCheckNow,
-            ) {
-                if (state.manualCheck == ManualCheck.RUNNING) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
             }
 
             val backup = state.backup
@@ -167,8 +172,19 @@ fun SettingsContent(
                     onCheckedChange = { if (it) backupActions.onChooseFolder() else backupActions.onStopAuto() },
                 )
             }
-            SettingRow("Exporter", enabled = !backup.busy, onClick = backupActions.onExport)
-            SettingRow("Restaurer", enabled = !backup.busy, onClick = backupActions.onImport)
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                for ((label, action) in listOf("Exporter" to backupActions.onExport, "Restaurer" to backupActions.onImport)) {
+                    FilledTonalButton(
+                        onClick = action,
+                        enabled = !backup.busy,
+                        shape = MaterialTheme.shapes.small,
+                        modifier = Modifier.weight(1f).height(48.dp),
+                    ) { Text(label) }
+                }
+            }
             backup.message?.let {
                 Text(
                     it,
@@ -192,9 +208,8 @@ fun SettingsContent(
 private fun SectionLabel(text: String) {
     Text(
         text,
-        style = MaterialTheme.typography.titleSmall,
-        color = MaterialTheme.colorScheme.primary,
-        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 4.dp),
+        style = MaterialTheme.typography.headlineSmall,
+        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 24.dp, bottom = 6.dp),
     )
 }
 
@@ -233,37 +248,30 @@ private fun SettingRow(
     }
 }
 
+/** Toutes les fréquences d'un coup d'œil ; la valeur choisie en jaune, comme un chapitre à lire. */
 @Composable
-private fun IntervalRow(current: Int, onInterval: (Int) -> Unit) {
-    var open by remember { mutableStateOf(false) }
-    SettingRow("Fréquence", onClick = { open = true }) {
-        Box {
-            Text(
-                formatInterval(current),
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-                for (minutes in SettingsViewModel.INTERVALS) {
-                    DropdownMenuItem(
-                        text = {
-                            Text(
-                                formatInterval(minutes),
-                                color = if (minutes == current) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
-                            )
-                        },
-                        onClick = {
-                            open = false
-                            onInterval(minutes)
-                        },
-                    )
-                }
+private fun IntervalPicker(current: Int, onInterval: (Int) -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp).selectableGroup(),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        for (minutes in SettingsViewModel.INTERVALS) {
+            val selected = minutes == current
+            val (value, unit) = if (minutes < 60) minutes to "min" else minutes / 60 to "h"
+            Column(
+                Modifier
+                    .weight(1f)
+                    .clip(MaterialTheme.shapes.small)
+                    .background(if (selected) colors.tertiaryContainer else colors.surfaceContainer)
+                    .selectable(selected, role = Role.RadioButton) { onInterval(minutes) }
+                    .padding(vertical = 8.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                val ink = if (selected) colors.onTertiaryContainer else colors.onSurface
+                Text("$value", style = MaterialTheme.typography.titleLarge, color = ink)
+                Text(unit, style = MaterialTheme.typography.bodySmall, color = ink)
             }
         }
     }
-}
-
-private fun formatInterval(minutes: Int): String = when {
-    minutes < 60 -> "$minutes min"
-    else -> "${minutes / 60} h"
 }

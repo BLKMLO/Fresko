@@ -35,7 +35,8 @@ import java.io.File
 
 /**
  * Génère des captures des écrans avec des données d'exemple (titres réels relevés
- * le 2026-10-15). Les couvertures ne sont pas chargées (pas de réseau) : on voit le repli.
+ * le 2026-10-15). Sans couvertures par défaut (pas de réseau) : on voit le repli. Pour juger le
+ * rendu réel : -Pcovers=<dossier d'images locales>, réparties entre les œuvres.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -50,10 +51,21 @@ class ScreenshotTest {
     private val demonic = SourceUi(SourceId("demonic"), "Demonic Scans", hasEarlyAccess = false)
     private val nato = SourceUi(SourceId("natomanga"), "SaiyanManga", hasEarlyAccess = false)
 
+    private val covers = System.getProperty("fresko.covers.dir")
+        ?.let { File(it).listFiles()?.filter { f -> f.extension == "jpg" }?.sorted() }.orEmpty()
+
+    private val coverOrder = mutableListOf<String>()
+
+    private fun cover(key: String): String? {
+        if (covers.isEmpty()) return null
+        if (key !in coverOrder) coverOrder += key
+        return "file://" + covers[coverOrder.indexOf(key) % covers.size].path
+    }
+
     private fun work(src: SourceUi, key: String, title: String, ch: Double, agoMin: Long, early: Boolean = false, notifyEarly: Boolean = true, read: Boolean = false) =
         TrackedItem(
             WorkEntity(
-                sourceId = src.id.value, workKey = key, title = title, url = "https://x/$key", coverUrl = null,
+                sourceId = src.id.value, workKey = key, title = title, url = "https://x/$key", coverUrl = cover(key),
                 tracked = true, trackedAt = now - 20 * 24 * 3600_000L,
                 chapterNumber = ch, chapterLabel = "Chapitre ${ch.toInt()}", chapterUrl = "https://x/$key/$ch",
                 chapterPublishedAt = now - agoMin * 60_000, chapterEarlyAccess = early, notifyEarlyAccess = notifyEarly,
@@ -83,6 +95,12 @@ class ScreenshotTest {
         compose.setContent { FreskoTheme { content() } }
         compose.mainClock.advanceTimeBy(1_000)
         compose.waitForIdle()
+        // Images chargées sur d'autres fils : on leur laisse le temps d'arriver.
+        if (covers.isNotEmpty()) repeat(15) {
+            Thread.sleep(100)
+            org.robolectric.shadows.ShadowLooper.idleMainLooper()
+            compose.mainClock.advanceTimeBy(100)
+        }
         interact()
         compose.mainClock.advanceTimeBy(1_000)
         compose.waitForIdle()
@@ -197,7 +215,7 @@ class ScreenshotTest {
     }
 
     private fun info(src: SourceUi, key: String, title: String, ch: Double?, agoMin: Long = 60, early: Boolean = false) = WorkInfo(
-        WorkKey(src.id, key), title, "https://x/$key", null,
+        WorkKey(src.id, key), title, "https://x/$key", cover(key),
         ch?.let { ChapterInfo(it, "Chapitre ${it.toInt()}", "https://x", now - agoMin * 60_000, early) },
     )
 
@@ -251,10 +269,32 @@ class ScreenshotTest {
         SettingsContent(settingsState.copy(backup = settingsState.backup.copy(message = "6 œuvres exportées.")))
     }
 
-    @Test fun intervalMenuLight() = shot(
-        "15-interval-menu", dark = false, multipleRoots = true,
-        interact = { compose.onNode(androidx.compose.ui.test.hasText("10 min"), useUnmergedTree = true).performClick() },
-    ) { SettingsContent(settingsState) }
+    /** Un seul chapitre à lire : présentation pleine largeur. */
+    @Test fun onlyUnreadLight() = shot("15-only-unread", dark = false) {
+        LibraryContent(
+            LibraryUiState(tracked = tracked.drop(1), enabledSources = listOf(asura, demonic, nato), lastCheck = now - 4 * 60_000),
+            LibraryActions(),
+        )
+    }
+
+    /** Petit écran, texte agrandi : rien ne doit se couper ni se chevaucher. */
+    @Config(qualifiers = "w320dp-h640dp-xhdpi")
+    @Test fun smallLargeText() {
+        RuntimeEnvironment.setFontScale(1.3f)
+        shot("16-small", dark = false) {
+            LibraryContent(LibraryUiState(tracked = tracked, enabledSources = listOf(asura, demonic, nato), lastCheck = now), LibraryActions())
+        }
+    }
+
+    @Config(qualifiers = "w320dp-h640dp-xhdpi")
+    @Test fun smallLargeTextSettings() {
+        RuntimeEnvironment.setFontScale(1.3f)
+        shot("16-small-settings", dark = false) { SettingsContent(settingsState) }
+    }
+
+    @Test fun emptyLight() = shot("2-empty", dark = false) {
+        LibraryContent(LibraryUiState(enabledSources = listOf(asura, demonic, nato)), LibraryActions())
+    }
 
     /** Bandeaux : check manuel en attente de réseau (après 2 s), notifications coupées. */
     @Test fun bannersLight() = shot(

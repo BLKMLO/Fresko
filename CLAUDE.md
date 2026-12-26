@@ -39,16 +39,26 @@ Injection de dépendances manuelle (`app/.../AppContainer.kt`), pas de Hilt.
 3. L'ajouter dans `settings.gradle.kts`, `app/build.gradle.kts` et `SourceRegistry.kt`.
 Rien d'autre à toucher (UI, check, réglages sont génériques).
 
-## Design (depuis 2026-12-26)
+## Design (refait le 2026-12-26, session 15)
 
-L'utilisateur a refusé l'ancien style (« trop IA like ») et les réglages bavards. À respecter :
-- Gris neutres + **un seul accent** pris dans l'icône (`Color.kt`) : jaune cloche en sombre, bleu en
-  clair. Pas de dégradé, pas de violet, pas de couleur par source, pas de pastilles.
-- Listes à plat, pas de cartes ; coins de 4 à 8 dp. « À lire » = grande couverture et gras,
-  « À jour » = compact. Messages de l'accueil : composant unique `Notice`.
+Deux styles **refusés** par l'utilisateur : v0.2 à v1.1 (dégradé corail/violet, pastilles, cartes :
+« trop IA like ») et v1.2.0 (listes grises à plat : « application administrative des années 80 »).
+Il veut **simple mais joli**. Parti actuel, tiré de l'icône et de la BD :
+- **Bloc bleu** de l'icône (`primaryContainer`) en haut de chaque écran, nouveautés comprises ;
+  barre d'état toujours bleue, icônes système blanches (`SystemBarStyle.dark`).
+- **Cartouche de chapitre** posé sur la couverture (`CoverWithChapter`) : jaune cloche = à lire,
+  neutre = lu. Le jaune (`tertiaryContainer`) ne sert qu'à ça, au choix actif et à l'action
+  principale (`MainButton`). En sombre, il est aussi la couleur `primary`.
+- **Couvertures d'abord** : « À lire » = grandes, défilement horizontal (pleine largeur s'il n'y en
+  a qu'une, `OnlyUnread`) ; « À jour » = grille (`shelf`, 3 colonnes ou plus selon la largeur).
+- Titres et boutons en **Bricolage Grotesque** (OFL, `res/font`, graisses 600 et 800 figées à
+  opsz 24 et réduites au latin, ~50 Ko chacune ; licence dans `licenses/`) ; texte en police système.
 - Accueil et recherche : **jamais de date de chapitre**, seulement des jours (`daysSince` :
   « aujourd'hui », « 1 j », « 45 j », jours de calendrier). La fiche garde `relativeTime`.
-- Réglages : un libellé et au plus une valeur courte (`SettingRow`), **aucune phrase d'explication**.
+- Réglages : un libellé et au plus une valeur courte (`SettingRow`), **aucune phrase d'explication** ;
+  fréquences toutes visibles (`IntervalPicker`).
+- **Juger le rendu avec de vraies couvertures** : `-Pscreenshots -Pcovers=<dossier de .jpg>`
+  (images locales, jamais versionnées). Sans elles, l'écran paraît vide et trompe.
 
 ## Fonctionnement du check
 
@@ -514,3 +524,14 @@ soit `octets/jour ≈ (1440 / intervalle_min) × N_œuvres_NatoManga × 254` (bo
   SDK et miroir réinstallés. 100 tests unitaires distincts, 0 échec. Non testé sur appareil.
 - Release v1.2.0 demandée ensuite par l'utilisateur (versionCode 12), lancée avec
   `gh api repos/BLKMLO/Fresko/actions/workflows/release.yml/dispatches` (`ref=main`, `inputs[version]`).
+
+### 2026-12-26 — Session 15 : second design
+- Retour sur la v1.2.0 : « un design plus simple, mais pas une application administrative des années
+  80. Joli, mais autrement. » → refonte ci-dessus (voir « Design »).
+- Sur la grille « À jour », la source n'est plus écrite (elle est dans la fiche) ; échec de
+  vérification = « Non vérifiée » à la place des jours. « Vérifier maintenant » en haut des réglages.
+- Captures : 15 = un seul chapitre à lire, 16 = petit écran (320 dp) avec texte à 130 %.
+- Constat : depuis le serveur de dev, `api.asurascans.com` répond désormais un défi Cloudflare
+  (403, « Just a moment »), jamais vu avant sur Asura. Le mécanisme anti-robot est commun à
+  toutes les sources ; comportement sur le téléphone **non vérifié**.
+- Non testé sur appareil. Pas de release (non demandée).

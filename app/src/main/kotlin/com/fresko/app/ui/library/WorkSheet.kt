@@ -5,26 +5,32 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
+import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -38,8 +44,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.fresko.app.ui.components.Cover
-import com.fresko.app.ui.components.EarlyAccessIcon
+import com.fresko.app.ui.components.CoverWithChapter
+import com.fresko.app.ui.components.MainButton
 import com.fresko.app.ui.components.relativeTime
 import com.fresko.app.ui.components.shortChapter
 import com.fresko.core.data.db.WorkEntity
@@ -87,92 +93,108 @@ fun WorkSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+        containerColor = MaterialTheme.colorScheme.primaryContainer,
+        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+        contentWindowInsets = { WindowInsets.systemBars.only(WindowInsetsSides.Top) },
+        dragHandle = {
+            BottomSheetDefaults.DragHandle(color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.5f))
+        },
     ) {
-        Column(
-            Modifier
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .padding(start = 20.dp, end = 20.dp, bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Cover(item.cover.entity.coverUrl, e.title, item.cover.source.id, width = 92.dp, height = 130.dp)
-                Column(Modifier.padding(start = 16.dp)) {
-                    Text(e.title, style = MaterialTheme.typography.titleLarge, maxLines = 3, overflow = TextOverflow.Ellipsis)
-                    Spacer(Modifier.height(6.dp))
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(chapterLine(e), style = MaterialTheme.typography.bodyMedium)
-                        if (e.chapterEarlyAccess) EarlyAccessIcon(Modifier.padding(start = 4.dp))
-                    }
-                    item.members.mapNotNull { it.entity.trackedAt }.minOrNull()?.let {
-                        Text(
-                            "Suivie depuis le " + DateFormat.getDateInstance(DateFormat.LONG, Locale.FRANCE).format(Date(it)),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                }
-            }
-
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Button(
-                    onClick = {
-                        onOpen(e.chapterUrl ?: e.url)
-                        if (item.isUnread) onMarkRead()
-                    },
-                    shape = MaterialTheme.shapes.small,
-                    modifier = Modifier.fillMaxWidth().height(48.dp),
+        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
+            SheetTop(item, onRead = {
+                onOpen(e.chapterUrl ?: e.url)
+                if (item.isUnread) onMarkRead()
+            })
+            Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) {
+                Column(
+                    Modifier.fillMaxWidth().navigationBarsPadding().padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    Text(
-                        if (e.chapterUrl != null) "Lire le " + shortChapter(e.chapterNumber, e.chapterLabel).lowercase()
-                        else "Ouvrir l'œuvre"
-                    )
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (item.members.any { it.entity.chapterUrl != null }) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        if (item.members.any { it.entity.chapterUrl != null }) {
+                            FilledTonalButton(
+                                onClick = if (item.isUnread) onMarkRead else onMarkUnread,
+                                shape = MaterialTheme.shapes.small,
+                                modifier = Modifier.weight(1f),
+                            ) { Text(if (item.isUnread) "Marquer lu" else "Marquer non lu", maxLines = 1) }
+                        }
                         FilledTonalButton(
-                            onClick = if (item.isUnread) onMarkRead else onMarkUnread,
+                            onClick = { onOpen(e.url) },
                             shape = MaterialTheme.shapes.small,
                             modifier = Modifier.weight(1f),
-                        ) { Text(if (item.isUnread) "Marquer lu" else "Marquer non lu", maxLines = 1) }
+                        ) { Text("Page de l'œuvre", maxLines = 1) }
                     }
-                    FilledTonalButton(
-                        onClick = { onOpen(e.url) },
-                        shape = MaterialTheme.shapes.small,
-                        modifier = Modifier.weight(1f),
-                    ) { Text("Page de l'œuvre", maxLines = 1) }
+
+                    for (failed in item.inError) {
+                        val f = failed.entity
+                        Column {
+                            Text(
+                                "Échec de la vérification" + (if (item.isGroup) " (${failed.source.name})" else "") +
+                                    (f.checkErrorAt?.let { " · " + relativeTime(it) } ?: ""),
+                                style = MaterialTheme.typography.titleSmall,
+                                color = MaterialTheme.colorScheme.error,
+                            )
+                            Text(
+                                f.checkError.orEmpty(),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            TextButton(onClick = { onSearchAgain(f.title) }, contentPadding = PaddingValues(0.dp)) {
+                                Text("Rechercher à nouveau")
+                            }
+                        }
+                    }
+
+                    Sources(item, onOpen, onToggleEarly, { confirm = PendingRemoval.OneSource(it) }, onAddSource)
+
+                    TextButton(
+                        onClick = { confirm = PendingRemoval.All(item.members.size) },
+                        contentPadding = PaddingValues(0.dp),
+                        colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
+                    ) { Text("Ne plus suivre") }
                 }
             }
-
-            for (failed in item.inError) {
-                val f = failed.entity
-                Column {
-                    Text(
-                        "Échec de la vérification" + (if (item.isGroup) " (${failed.source.name})" else "") +
-                            (f.checkErrorAt?.let { " · " + relativeTime(it) } ?: ""),
-                        style = MaterialTheme.typography.titleSmall,
-                        color = MaterialTheme.colorScheme.error,
-                    )
-                    Text(
-                        f.checkError.orEmpty(),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    TextButton(onClick = { onSearchAgain(f.title) }, contentPadding = PaddingValues(0.dp)) {
-                        Text("Rechercher à nouveau")
-                    }
-                }
-            }
-
-            Sources(item, onOpen, onToggleEarly, { confirm = PendingRemoval.OneSource(it) }, onAddSource)
-
-            TextButton(
-                onClick = { confirm = PendingRemoval.All(item.members.size) },
-                contentPadding = PaddingValues(0.dp),
-                colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
-            ) { Text("Ne plus suivre") }
         }
+    }
+}
+
+/** Haut de la fiche, sur le bloc bleu : couverture, titre et lecture. */
+@Composable
+private fun SheetTop(item: TrackedItem, onRead: () -> Unit) {
+    val e = item.entity
+    val muted = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.78f)
+    Column(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, bottom = 20.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            CoverWithChapter(
+                item.cover.entity.coverUrl, e.title, item.cover.source.id,
+                chapter = if (e.chapterUrl != null) shortChapter(e.chapterNumber, e.chapterLabel) else null,
+                unread = item.isUnread,
+                early = e.chapterEarlyAccess,
+                modifier = Modifier.width(132.dp).aspectRatio(0.7f),
+            )
+            Column(Modifier.weight(1f).padding(start = 18.dp)) {
+                Text(e.title, style = MaterialTheme.typography.headlineMedium, maxLines = 4, overflow = TextOverflow.Ellipsis)
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    if (e.chapterUrl == null) "Pas encore vérifiée"
+                    else e.chapterPublishedAt?.let { "Sorti " + relativeTime(it) } ?: item.source.name,
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                item.members.mapNotNull { it.entity.trackedAt }.minOrNull()?.let {
+                    Text(
+                        "Suivie depuis le " + DateFormat.getDateInstance(DateFormat.LONG, Locale.FRANCE).format(Date(it)),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = muted,
+                    )
+                }
+            }
+        }
+        Spacer(Modifier.height(20.dp))
+        MainButton(
+            if (e.chapterUrl != null) "Lire le " + shortChapter(e.chapterNumber, e.chapterLabel).lowercase()
+            else "Ouvrir l'œuvre",
+            onClick = onRead,
+        )
     }
 }
 
@@ -191,7 +213,7 @@ private fun Sources(
     onAddSource: () -> Unit,
 ) {
     Column(Modifier.fillMaxWidth()) {
-        HorizontalDivider(Modifier.padding(bottom = 8.dp))
+        Text("Sources", style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(vertical = 6.dp))
         for (m in item.members) {
             val me = m.entity
             Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -232,7 +254,6 @@ private fun Sources(
             }
         }
         TextButton(onClick = onAddSource, contentPadding = PaddingValues(0.dp)) { Text("Ajouter une source") }
-        HorizontalDivider(Modifier.padding(top = 8.dp))
     }
 }
 
