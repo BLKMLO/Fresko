@@ -2,77 +2,69 @@ package com.fresko.app.ui.theme
 
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 
-/** Identité Fresko : encre profonde, corail, lavande. */
-object FreskoColors {
-    val Coral = Color(0xFFFF7A59)
-    val CoralDeep = Color(0xFFE5532F)
-    val Violet = Color(0xFF8B5CF6)
-    val Lavender = Color(0xFFB7A8FF)
-    val Mint = Color(0xFF5EEAD4)
-
-    /** Dégradé de marque (titre, icône, pastilles). */
-    val Brand = Brush.linearGradient(listOf(Coral, Violet))
-}
+// Gris neutres + un seul accent, pris dans l'icône : le jaune de la cloche en sombre,
+// le bleu du fond en clair (le jaune n'est pas lisible sur blanc).
+private val BellYellow = Color(0xFFFFC233)
+private val IconBlue = Color(0xFF2C49C9)
 
 internal val DarkScheme = darkColorScheme(
-    primary = FreskoColors.Coral,
-    onPrimary = Color(0xFF2B0A00),
-    primaryContainer = Color(0xFF5C1F0E),
-    onPrimaryContainer = Color(0xFFFFDBD0),
-    secondary = FreskoColors.Lavender,
-    onSecondary = Color(0xFF1B0F5C),
-    secondaryContainer = Color(0xFF352C66),
-    onSecondaryContainer = Color(0xFFE6DEFF),
-    tertiary = FreskoColors.Mint,
-    onTertiary = Color(0xFF00201B),
-    tertiaryContainer = Color(0xFF0F3D38),
-    onTertiaryContainer = Color(0xFFB5F5EA),
-    background = Color(0xFF0E0D14),
-    onBackground = Color(0xFFF1EEF8),
-    surface = Color(0xFF0E0D14),
-    onSurface = Color(0xFFF1EEF8),
-    surfaceVariant = Color(0xFF2A2638),
-    onSurfaceVariant = Color(0xFFA9A3BC),
-    surfaceContainerLowest = Color(0xFF0A0910),
-    surfaceContainerLow = Color(0xFF14121C),
-    surfaceContainer = Color(0xFF191723),
-    surfaceContainerHigh = Color(0xFF221F2E),
-    surfaceContainerHighest = Color(0xFF2B2839),
-    outline = Color(0xFF4A4559),
-    outlineVariant = Color(0xFF2E2A3B),
-    error = Color(0xFFFF6B81),
-    onError = Color(0xFF3B0010),
+    primary = BellYellow,
+    onPrimary = Color(0xFF1C1500),
+    primaryContainer = Color(0xFF3A3A3D),
+    onPrimaryContainer = Color(0xFFEDEDEE),
+    secondary = Color(0xFFC6C7CA),
+    onSecondary = Color(0xFF1B1C1E),
+    secondaryContainer = Color(0xFF2C2D30),
+    onSecondaryContainer = Color(0xFFEDEDEE),
+    tertiary = Color(0xFFC6C7CA),
+    onTertiary = Color(0xFF1B1C1E),
+    tertiaryContainer = Color(0xFF2C2D30),
+    onTertiaryContainer = Color(0xFFEDEDEE),
+    background = Color(0xFF121315),
+    onBackground = Color(0xFFEDEDEE),
+    surface = Color(0xFF121315),
+    onSurface = Color(0xFFEDEDEE),
+    surfaceVariant = Color(0xFF2C2D30),
+    onSurfaceVariant = Color(0xFF9FA1A6),
+    surfaceContainerLowest = Color(0xFF0D0E0F),
+    surfaceContainerLow = Color(0xFF191A1C),
+    surfaceContainer = Color(0xFF1E1F22),
+    surfaceContainerHigh = Color(0xFF242528),
+    surfaceContainerHighest = Color(0xFF2E2F33),
+    outline = Color(0xFF5B5D62),
+    outlineVariant = Color(0xFF2A2B2E),
+    error = Color(0xFFFF7B72),
+    onError = Color(0xFF3B0500),
 )
 
 internal val LightScheme = lightColorScheme(
-    primary = FreskoColors.CoralDeep,
+    primary = IconBlue,
     onPrimary = Color.White,
-    primaryContainer = Color(0xFFFFDBD0),
-    onPrimaryContainer = Color(0xFF3A0B00),
-    secondary = Color(0xFF5B47D6),
+    primaryContainer = Color(0xFFE4E5E8),
+    onPrimaryContainer = Color(0xFF18191B),
+    secondary = Color(0xFF4A4C51),
     onSecondary = Color.White,
-    secondaryContainer = Color(0xFFE6E0FF),
-    onSecondaryContainer = Color(0xFF1B0F5C),
-    tertiary = Color(0xFF0F8A7A),
+    secondaryContainer = Color(0xFFECEDEF),
+    onSecondaryContainer = Color(0xFF18191B),
+    tertiary = Color(0xFF4A4C51),
     onTertiary = Color.White,
-    tertiaryContainer = Color(0xFFC8F5EC),
-    onTertiaryContainer = Color(0xFF00201B),
-    background = Color(0xFFFAF7F4),
-    onBackground = Color(0xFF1A1622),
-    surface = Color(0xFFFAF7F4),
-    onSurface = Color(0xFF1A1622),
-    surfaceVariant = Color(0xFFEDE7E1),
-    onSurfaceVariant = Color(0xFF6B6578),
+    tertiaryContainer = Color(0xFFECEDEF),
+    onTertiaryContainer = Color(0xFF18191B),
+    background = Color.White,
+    onBackground = Color(0xFF18191B),
+    surface = Color.White,
+    onSurface = Color(0xFF18191B),
+    surfaceVariant = Color(0xFFECEDEF),
+    onSurfaceVariant = Color(0xFF676A70),
     surfaceContainerLowest = Color.White,
-    surfaceContainerLow = Color(0xFFF7F2EE),
-    surfaceContainer = Color(0xFFF2ECE7),
-    surfaceContainerHigh = Color(0xFFECE5DF),
-    surfaceContainerHighest = Color(0xFFE5DED7),
-    outline = Color(0xFFC9C2D0),
-    outlineVariant = Color(0xFFE6E0EA),
-    error = Color(0xFFC62842),
+    surfaceContainerLow = Color.White,
+    surfaceContainer = Color(0xFFF4F4F6),
+    surfaceContainerHigh = Color(0xFFF1F2F4),
+    surfaceContainerHighest = Color(0xFFE6E7EA),
+    outline = Color(0xFFB4B6BB),
+    outlineVariant = Color(0xFFE6E7EA),
+    error = Color(0xFFC0271B),
     onError = Color.White,
 )

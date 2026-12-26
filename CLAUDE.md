@@ -39,6 +39,17 @@ Injection de dépendances manuelle (`app/.../AppContainer.kt`), pas de Hilt.
 3. L'ajouter dans `settings.gradle.kts`, `app/build.gradle.kts` et `SourceRegistry.kt`.
 Rien d'autre à toucher (UI, check, réglages sont génériques).
 
+## Design (depuis 2026-12-26)
+
+L'utilisateur a refusé l'ancien style (« trop IA like ») et les réglages bavards. À respecter :
+- Gris neutres + **un seul accent** pris dans l'icône (`Color.kt`) : jaune cloche en sombre, bleu en
+  clair. Pas de dégradé, pas de violet, pas de couleur par source, pas de pastilles.
+- Listes à plat, pas de cartes ; coins de 4 à 8 dp. « À lire » = grande couverture et gras,
+  « À jour » = compact. Messages de l'accueil : composant unique `Notice`.
+- Accueil et recherche : **jamais de date de chapitre**, seulement des jours (`daysSince` :
+  « aujourd'hui », « 1 j », « 45 j », jours de calendrier). La fiche garde `relativeTime`.
+- Réglages : un libellé et au plus une valeur courte (`SettingRow`), **aucune phrase d'explication**.
+
 ## Fonctionnement du check
 
 1. `CheckScheduler` planifie `CheckWorker` (contraintes : réseau + batterie non faible).
@@ -490,3 +501,14 @@ soit `octets/jour ≈ (1440 / intervalle_min) × N_œuvres_NatoManga × 254` (bo
   challengé) : correctifs sur les cas plausibles ci-dessus, à confirmer sur appareil.
 - 96 tests unitaires distincts, 0 échec ; `assembleRelease` OK. Release v1.1.0 demandée
   ensuite par l'utilisateur (versionCode 11).
+
+### 2026-12-26 — Session 14 : design, réglages concis
+- Demandes : jours depuis le dernier chapitre (jamais la date) sur l'accueil ; moins de texte dans
+  les réglages ; design général moins « IA like ».
+- Fait : voir « Design ». Fréquence en menu déroulant, sauvegarde automatique en interrupteur
+  (toucher la ligne = changer de dossier), textes raccourcis partout (bandeaux, dialogues, écran
+  de vérification). Retirés : heure du dernier check par source, « Accès anticipé ignoré » sur
+  l'accueil (réglage visible dans la fiche), `SourceStyle`, cause de l'erreur sur la ligne d'une
+  œuvre (elle est dans la fiche). Couleur des notifications : bleu de l'icône.
+- `FormatTest` (4 tests) ; captures refaites, 15 (menu de fréquence) ajoutée. Conteneur recréé :
+  SDK et miroir réinstallés. Pas de release (non demandée). Non testé sur appareil.

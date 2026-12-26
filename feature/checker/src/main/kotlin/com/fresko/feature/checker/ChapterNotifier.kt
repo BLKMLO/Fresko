@@ -155,7 +155,7 @@ class ChapterNotifier(
         }
 
         const val CHANNEL_ID = "new_chapters"
-        private const val ACCENT = 0xFFFF6B4A.toInt()
+        private const val ACCENT = 0xFF2C49C9.toInt()
         private const val GROUP = "fresko_new_chapters"
         private const val SUMMARY_ID = 0x5EED
         private const val CHALLENGE_ID_BASE = 0x0C0F

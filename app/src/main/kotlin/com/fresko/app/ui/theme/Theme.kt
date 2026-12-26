@@ -13,26 +13,23 @@ import androidx.compose.ui.unit.sp
 private val BaseType = Typography()
 
 private val FreskoType = Typography(
-    displaySmall = BaseType.displaySmall.copy(fontWeight = FontWeight.Black, letterSpacing = (-1).sp),
-    headlineMedium = BaseType.headlineMedium.copy(fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.5).sp),
-    headlineSmall = BaseType.headlineSmall.copy(fontWeight = FontWeight.Bold, letterSpacing = (-0.25).sp),
-    titleLarge = BaseType.titleLarge.copy(fontWeight = FontWeight.Bold),
-    titleMedium = BaseType.titleMedium.copy(fontWeight = FontWeight.SemiBold, letterSpacing = 0.sp),
-    titleSmall = BaseType.titleSmall.copy(fontWeight = FontWeight.SemiBold),
-    labelLarge = BaseType.labelLarge.copy(fontWeight = FontWeight.SemiBold),
-    labelMedium = BaseType.labelMedium.copy(fontWeight = FontWeight.SemiBold),
-    labelSmall = BaseType.labelSmall.copy(fontWeight = FontWeight.Bold, letterSpacing = 0.6.sp),
+    headlineMedium = BaseType.headlineMedium.copy(fontWeight = FontWeight.Bold),
+    titleLarge = BaseType.titleLarge.copy(fontWeight = FontWeight.Bold, fontSize = 20.sp, lineHeight = 26.sp),
+    titleMedium = BaseType.titleMedium.copy(letterSpacing = 0.sp),
+    titleSmall = BaseType.titleSmall.copy(letterSpacing = 0.sp),
+    bodyLarge = BaseType.bodyLarge.copy(letterSpacing = 0.sp),
+    bodyMedium = BaseType.bodyMedium.copy(letterSpacing = 0.sp),
+    bodySmall = BaseType.bodySmall.copy(fontSize = 13.sp, lineHeight = 18.sp, letterSpacing = 0.sp),
 )
 
 private val FreskoShapes = Shapes(
-    extraSmall = RoundedCornerShape(8.dp),
-    small = RoundedCornerShape(12.dp),
-    medium = RoundedCornerShape(18.dp),
-    large = RoundedCornerShape(24.dp),
-    extraLarge = RoundedCornerShape(32.dp),
+    extraSmall = RoundedCornerShape(4.dp),
+    small = RoundedCornerShape(8.dp),
+    medium = RoundedCornerShape(8.dp),
+    large = RoundedCornerShape(12.dp),
+    extraLarge = RoundedCornerShape(16.dp),
 )
 
-/** Thème de marque (pas de couleurs dynamiques : l'identité Fresko prime). */
 @Composable
 fun FreskoTheme(content: @Composable () -> Unit) {
     MaterialTheme(

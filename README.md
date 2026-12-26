@@ -17,26 +17,24 @@ dès qu'un nouveau chapitre est publié. Un appui, et vous lisez.
 ---
 
 ```
-🔔 Fresko                                                  ⚙
+  Fresko                                              ⚙
+  Vérifié il y a 4 min
 
-  🔍 Rechercher une œuvre…
+  🔍 Rechercher une œuvre
 
-  À LIRE  2
-  ┌──────────────────────────────────────────────────────┐
-  │ La Tour sans fin              Asura   Nouveau        │
-  │ Chapitre 142                          Anticipé       │
-  ├──────────────────────────────────────────────────────┤
-  │ Le Dernier Héritier         SaiyanManga   Nouveau    │
-  │ Chapitre 87                                          │
-  └──────────────────────────────────────────────────────┘
+  À lire 2
+  ▇▇▇  La Tour sans fin                     aujourd'hui
+  ▇▇▇  Ch. 142 🔒
+  ▇▇▇  Asura Scans
 
-  À JOUR  1
-  ┌──────────────────────────────────────────────────────┐
-  │ Lame d'Écume                  Demonic                │
-  │ Chapitre 63                                          │
-  └──────────────────────────────────────────────────────┘
+  ▇▇▇  Le Dernier Héritier                          2 j
+  ▇▇▇  Ch. 87
+  ▇▇▇  SaiyanManga
 
-  ↓ tirer pour vérifier maintenant
+  À jour 1
+  ▇▇   Lame d'Écume                                45 j
+  ▇▇   Ch. 63
+       Demonic Scans
 ```
 
 *Maquette de l'écran principal ; titres d'œuvres fictifs, à titre d'illustration.*
@@ -70,7 +68,7 @@ ex-NatoManga, l'a fait trois fois en un mois), Fresko suit la redirection, retie
 adresse et réécrit les liens déjà enregistrés.
 
 **Les problèmes se voient.** Une œuvre introuvable, un site en panne ou bloqué :
-l'erreur s'affiche sur la carte, dans la fiche et dans les réglages, et la
+l'erreur est signalée sur l'accueil et détaillée dans la fiche, et la
 vérification réessaie d'elle-même.
 
 ## Fonctionnalités
@@ -78,11 +76,11 @@ vérification réessaie d'elle-même.
 | | |
 |---|---|
 | 🔍 **Recherche en direct** | Sur toutes les sources activées en même temps ; « Suivre » sur un résultat. |
-| 📚 **Œuvres suivies** | Les plus récemment mises à jour en haut, rangées en « À lire » / « À jour ». |
+| 📚 **Œuvres suivies** | Les plus récemment mises à jour en haut, rangées en « À lire » / « À jour », avec le nombre de jours depuis le dernier chapitre. |
 | 📖 **Fiche d'une œuvre** | Dernier chapitre, lecture, page de l'œuvre, « Marquer lu / non lu », arrêt du suivi (avec confirmation), alertes accès anticipé (Asura). |
 | 🔗 **Plusieurs sources** | Fiche → « Ajouter une source » → « Lier » : la même œuvre sur plusieurs sites, une seule alerte par chapitre. |
 | 🔔 **Notifications** | Une par nouveau chapitre ; un appui ouvre le chapitre **et le marque lu** ; bouton « Marquer lu » sans l'ouvrir. Bandeau sur l'accueil si les notifications sont coupées. |
-| ⚠ **Erreurs visibles** | Œuvre introuvable, site injoignable ou bloqué : affiché sur la carte, dans la fiche, sur l'accueil et dans les réglages ; « Rechercher l'œuvre à nouveau » en un appui. |
+| ⚠ **Erreurs visibles** | Œuvre introuvable, site injoignable ou bloqué : signalé sur l'accueil et dans les réglages, cause détaillée dans la fiche ; « Rechercher à nouveau » en un appui. |
 | 🛡 **Anti-robot** | Pages de vérification Cloudflare reconnues (y compris servies à la place des données) ; passées seules en arrière-plan, sinon chargées comme dans un navigateur, sinon une fois à la main (« Terminé » si l'écran ne se ferme pas seul). |
 | ↻ **Vérification immédiate** | Tirer l'écran principal vers le bas ; hors connexion, elle attend le réseau (annulable). |
 | 💾 **Sauvegarde** | Fichier hors de l'app, mis à jour automatiquement (Réglages → Sauvegarde) ; une restauration ajoute les œuvres manquantes sans toucher aux autres. |

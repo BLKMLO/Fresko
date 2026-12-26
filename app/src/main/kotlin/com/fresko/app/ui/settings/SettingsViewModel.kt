@@ -19,7 +19,6 @@ data class SourceSetting(
     val id: SourceId,
     val name: String,
     val enabled: Boolean,
-    val lastSuccess: Long?,
     val trackedCount: Int = 0,
     /** Échec global du dernier check de la source. */
     val error: String? = null,
@@ -66,7 +65,7 @@ class SettingsViewModel(private val c: AppContainer) : ViewModel() {
             ),
             sources = c.sources.all.map {
                 SourceSetting(
-                    it.id, it.displayName, it.id in s.enabledSources, s.lastSuccessBySource[it.id], counts[it.id] ?: 0,
+                    it.id, it.displayName, it.id in s.enabledSources, counts[it.id] ?: 0,
                     error = s.sourceErrors[it.id]?.message,
                     host = it.currentHost,
                 )
@@ -95,18 +94,18 @@ class SettingsViewModel(private val c: AppContainer) : ViewModel() {
 
     fun chooseBackupFolder(treeUri: Uri) = backupAction {
         val restored = c.backup.setFolder(treeUri)
-        if (restored > 0) "Sauvegarde trouvée dans ce dossier : $restored œuvre${plural(restored)} ajoutée${plural(restored)}."
+        if (restored > 0) "$restored œuvre${plural(restored)} restaurée${plural(restored)}."
         else "Sauvegarde automatique activée."
     }
 
     fun stopAutoBackup() = backupAction {
         c.backup.clearFolder()
-        "Sauvegarde automatique arrêtée (le fichier déjà écrit est conservé)."
+        "Sauvegarde automatique arrêtée."
     }
 
     fun exportTo(uri: Uri) = backupAction {
         val n = c.backup.exportTo(uri)
-        "Copie exportée : $n œuvre${plural(n)}."
+        "$n œuvre${plural(n)} exportée${plural(n)}."
     }
 
     fun importFrom(uri: Uri) = backupAction {
@@ -133,10 +132,9 @@ class SettingsViewModel(private val c: AppContainer) : ViewModel() {
     }
 }
 
-/** « 12 œuvres ajoutées, 3 déjà suivies (conservées) ». */
+/** « 12 œuvres ajoutées, 3 déjà suivies. » */
 internal fun restoreMessage(r: com.fresko.app.backup.BackupController.RestoreResult): String {
     fun s(n: Int) = if (n > 1) "s" else ""
-    val added = if (r.added == 0) "Aucune nouvelle œuvre" else "${r.added} œuvre${s(r.added)} ajoutée${s(r.added)}"
-    val kept = if (r.alreadyTracked > 0) ", ${r.alreadyTracked} déjà suivie${s(r.alreadyTracked)} (conservée${s(r.alreadyTracked)} telle${s(r.alreadyTracked)} quelle${s(r.alreadyTracked)})" else ""
-    return "Sauvegarde restaurée : $added$kept."
+    val added = if (r.added == 0) "Aucune œuvre ajoutée" else "${r.added} œuvre${s(r.added)} ajoutée${s(r.added)}"
+    return added + (if (r.alreadyTracked > 0) ", ${r.alreadyTracked} déjà suivie${s(r.alreadyTracked)}" else "") + "."
 }

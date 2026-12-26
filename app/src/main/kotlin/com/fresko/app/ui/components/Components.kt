@@ -6,14 +6,9 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material3.Icon
@@ -23,15 +18,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
@@ -41,28 +33,20 @@ import com.fresko.core.model.SourceId
 /** Referer des couvertures par source (fourni par l'activité ; vide dans les captures). */
 val LocalCoverReferers = staticCompositionLocalOf<Map<SourceId, String>> { emptyMap() }
 
-/** Couverture avec repli élégant (dégradé + initiale) pendant le chargement ou sans image. */
+/** Couverture ; initiale du titre pendant le chargement ou sans image. */
 @Composable
-fun Cover(
-    url: String?,
-    title: String,
-    sourceId: SourceId,
-    width: Dp,
-    height: Dp,
-    corner: Dp = 14.dp,
-) {
-    val accent = SourceStyle.color(sourceId)
+fun Cover(url: String?, title: String, sourceId: SourceId, width: Dp, height: Dp) {
     Box(
         Modifier
             .size(width, height)
-            .clip(RoundedCornerShape(corner))
-            .background(Brush.linearGradient(listOf(accent.copy(alpha = 0.85f), accent.copy(alpha = 0.35f)))),
+            .clip(MaterialTheme.shapes.extraSmall)
+            .background(MaterialTheme.colorScheme.surfaceContainerHighest),
         contentAlignment = Alignment.Center,
     ) {
         Text(
             title.firstOrNull { it.isLetterOrDigit() }?.uppercase() ?: "?",
-            style = MaterialTheme.typography.headlineSmall,
-            color = Color.White.copy(alpha = 0.9f),
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         if (url != null) {
             val referer = LocalCoverReferers.current[sourceId]
@@ -82,44 +66,15 @@ fun Cover(
     }
 }
 
-/** Pastille « ● Asura Scans » aux couleurs de la source. */
+/** Cadenas : le chapitre est en accès anticipé. */
 @Composable
-fun SourceBadge(sourceId: SourceId, name: String, modifier: Modifier = Modifier) {
-    val accent = SourceStyle.color(sourceId)
-    Row(
-        modifier
-            .clip(CircleShape)
-            .background(accent.copy(alpha = 0.16f))
-            .padding(horizontal = 8.dp, vertical = 3.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(5.dp),
-    ) {
-        Box(Modifier.size(6.dp).clip(CircleShape).background(accent))
-        Text(name.uppercase(), style = MaterialTheme.typography.labelSmall, color = accent, maxLines = 1, softWrap = false)
-    }
-}
-
-/** Pastille « accès anticipé ». */
-@Composable
-fun EarlyAccessBadge(modifier: Modifier = Modifier, text: String = "Anticipé") {
-    Row(
-        modifier
-            .clip(CircleShape)
-            .background(MaterialTheme.colorScheme.tertiaryContainer)
-            .padding(horizontal = 7.dp, vertical = 2.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(3.dp),
-    ) {
-        Icon(
-            Icons.Filled.Lock, contentDescription = null, modifier = Modifier.size(11.dp),
-            tint = MaterialTheme.colorScheme.onTertiaryContainer,
-        )
-        Text(
-            text, style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onTertiaryContainer, fontWeight = FontWeight.Bold,
-            maxLines = 1, softWrap = false,
-        )
-    }
+fun EarlyAccessIcon(modifier: Modifier = Modifier) {
+    Icon(
+        Icons.Filled.Lock,
+        contentDescription = "Accès anticipé",
+        modifier = modifier.size(13.dp),
+        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
 }
 
 /** Bloc gris pulsé, pour les résultats en cours de chargement. */
@@ -135,7 +90,7 @@ fun Placeholder(modifier: Modifier) {
     Box(
         modifier
             .alpha(alpha)
-            .clip(RoundedCornerShape(10.dp))
+            .clip(MaterialTheme.shapes.extraSmall)
             .background(MaterialTheme.colorScheme.surfaceContainerHighest),
     )
 }

@@ -1,6 +1,10 @@
 package com.fresko.app.ui.components
 
 import java.text.DateFormat
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+import java.time.temporal.ChronoUnit
 import java.util.Date
 import java.util.Locale
 import java.util.concurrent.TimeUnit
@@ -32,6 +36,22 @@ fun relativeTime(millis: Long, now: Long = System.currentTimeMillis()): String {
         minutes < 7 * 24 * 60 -> "il y a ${minutes / (24 * 60)} j"
         else -> DateFormat.getDateInstance(DateFormat.MEDIUM, Locale.FRANCE).format(Date(millis))
     }
+}
+
+/**
+ * Jours écoulés depuis un chapitre, sans jamais passer à une date : « aujourd'hui », « 1 j »,
+ * « 45 j ». Compte en jours de calendrier ; minuit UTC pile = date au jour près (Demonic).
+ */
+fun daysSince(
+    millis: Long,
+    now: Long = System.currentTimeMillis(),
+    zone: ZoneId = ZoneId.systemDefault(),
+): String {
+    val day = if (millis % DAY == 0L) LocalDate.ofEpochDay(millis / DAY)
+    else Instant.ofEpochMilli(millis).atZone(zone).toLocalDate()
+    val today = Instant.ofEpochMilli(now).atZone(zone).toLocalDate()
+    val days = ChronoUnit.DAYS.between(day, today)
+    return if (days <= 0) "aujourd'hui" else "$days j"
 }
 
 /** Libellé court d'un chapitre : « Ch. 281 ». */

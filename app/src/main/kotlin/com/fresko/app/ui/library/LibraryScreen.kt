@@ -2,51 +2,45 @@ package com.fresko.app.ui.library
 
 import android.content.Intent
 import android.net.Uri
+import android.widget.Toast
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import android.widget.Toast
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -62,34 +56,31 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.activity.compose.BackHandler
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
-import com.fresko.app.R
-import com.fresko.app.challenge.ChallengeActivity
-import com.fresko.app.ui.settings.BACKUP_MIME_TYPES
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
-import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.fresko.app.R
+import com.fresko.app.challenge.ChallengeActivity
+import com.fresko.app.ui.components.Cover
+import com.fresko.app.ui.components.EarlyAccessIcon
+import com.fresko.app.ui.components.Placeholder
+import com.fresko.app.ui.components.daysSince
+import com.fresko.app.ui.components.relativeTime
+import com.fresko.app.ui.components.shortChapter
+import com.fresko.app.ui.settings.BACKUP_MIME_TYPES
+import com.fresko.core.model.WorkInfo
+import com.fresko.core.model.WorkKey
 import com.fresko.feature.checker.ChapterNotifier
 import com.fresko.feature.checker.ManualCheck
 import kotlinx.coroutines.delay
-import com.fresko.app.ui.components.Cover
-import com.fresko.app.ui.components.EarlyAccessBadge
-import com.fresko.app.ui.components.Placeholder
-import com.fresko.app.ui.components.SourceBadge
-import com.fresko.app.ui.components.relativeTime
-import com.fresko.app.ui.components.shortChapter
-import com.fresko.app.ui.theme.FreskoColors
-import com.fresko.core.model.WorkInfo
-import com.fresko.core.model.WorkKey
 
 @Composable
 fun LibraryScreen(viewModel: LibraryViewModel, onOpenSettings: () -> Unit) {
@@ -207,47 +198,41 @@ fun LibraryContent(state: LibraryUiState, actions: LibraryActions, initialSelect
             ) {
                 item(key = "header") { Header(state, actions.onOpenSettings) }
                 state.linking?.let { target ->
-                    item(key = "linking") { LinkBanner(target.entity.title, onCancel = actions.onCancelLink) }
+                    item(key = "linking") {
+                        Notice(
+                            "Ajouter une source",
+                            target.entity.title,
+                            action = "Annuler", onAction = actions.onCancelLink,
+                        )
+                    }
                 }
                 for ((host, url) in state.pendingChallenges) {
-                    item(key = "challenge:$host") { ChallengeBanner(host, onSolve = { actions.onSolveChallenge(url) }) }
+                    item(key = "challenge:$host") {
+                        Notice(
+                            "Vérification anti-robot", host,
+                            action = "Ouvrir", onAction = { actions.onSolveChallenge(url) },
+                        )
+                    }
                 }
                 if (state.manualCheck == ManualCheck.WAITING && waitingLong) {
                     item(key = "waiting") {
-                        InfoBanner(
-                            "Pas de connexion",
-                            "La vérification démarrera dès le retour du réseau.",
-                            action = "Annuler", onAction = actions.onCancelCheck,
-                        )
+                        Notice("Pas de connexion", action = "Annuler", onAction = actions.onCancelCheck)
                     }
                 }
                 if (state.notificationsOff && state.tracked.isNotEmpty()) {
                     item(key = "notifoff") {
-                        InfoBanner(
-                            "Notifications désactivées",
-                            "Fresko vérifie toujours, mais ne pourra pas vous prévenir des nouveaux chapitres.",
-                            action = "Activer", onAction = actions.onOpenNotificationSettings,
-                        )
+                        Notice("Notifications désactivées", action = "Activer", onAction = actions.onOpenNotificationSettings)
                     }
                 }
                 if (!state.isSearching) {
                     for (err in state.sourceErrors) {
                         item(key = "srcerr:" + err.source.id.value) {
-                            ErrorBanner(
-                                "Vérification de ${err.source.name} impossible",
-                                err.message + " Dernier essai " + relativeTime(err.atMillis) + ".",
-                            )
+                            Notice("${err.source.name} : échec de la vérification", err.message, error = true)
                         }
                     }
                     if (state.worksInError > 0) {
-                        val n = state.worksInError
-                        item(key = "workerr") {
-                            ErrorBanner(
-                                "$n œuvre${if (n > 1) "s" else ""} non vérifiée${if (n > 1) "s" else ""}",
-                                "Le site n'a pas renvoyé ${if (n > 1) "ces œuvres" else "cette œuvre"} lors du " +
-                                    "dernier check (détail sur la carte). Nouvel essai à chaque check.",
-                            )
-                        }
+                        val pl = if (state.worksInError > 1) "s" else ""
+                        item(key = "workerr") { Notice("${state.worksInError} œuvre$pl non vérifiée$pl", error = true) }
                     }
                 }
                 item(key = "search") {
@@ -268,34 +253,31 @@ fun LibraryContent(state: LibraryUiState, actions: LibraryActions, initialSelect
                         },
                     )
                 } else if (state.tracked.isEmpty()) {
-                    item(key = "empty") { EmptyState(state.enabledSources.map { it.name }, actions.onRestoreBackup) }
+                    item(key = "empty") { EmptyState(state.enabledSources.isNotEmpty(), actions.onRestoreBackup) }
                 } else {
                     val toRead = state.toRead
                     val upToDate = state.upToDate
                     if (toRead.isNotEmpty()) {
                         item(key = "title_toread") {
-                            SectionTitle("À lire", toRead.size.toString(), Modifier.animateItem())
+                            SectionTitle("À lire", toRead.size, Modifier.animateItem())
                         }
                         items(toRead, key = { "t:" + itemKey(it) }) { item ->
-                            TrackedCard(item, onClick = { selectedKey = item.key }, modifier = Modifier.animateItem())
+                            TrackedRow(item, onClick = { selectedKey = item.key }, modifier = Modifier.animateItem())
                         }
                     }
                     if (upToDate.isNotEmpty()) {
                         item(key = "title_uptodate") {
-                            SectionTitle("À jour", upToDate.size.toString(), Modifier.animateItem())
+                            SectionTitle("À jour", upToDate.size, Modifier.animateItem())
                         }
                         items(upToDate, key = { "t:" + itemKey(it) }) { item ->
-                            TrackedCard(item, onClick = { selectedKey = item.key }, modifier = Modifier.animateItem())
+                            TrackedRow(item, onClick = { selectedKey = item.key }, modifier = Modifier.animateItem())
                         }
                     }
                 }
                 if (!state.isSearching && state.hiddenCount > 0) {
                     item(key = "hidden") {
-                        Hint(
-                            "${state.hiddenCount} œuvre${if (state.hiddenCount > 1) "s" else ""} masquée" +
-                                "${if (state.hiddenCount > 1) "s" else ""} : source désactivée dans les réglages " +
-                                "(rien n'est supprimé).",
-                        )
+                        val s = if (state.hiddenCount > 1) "s" else ""
+                        Hint("${state.hiddenCount} œuvre$s masquée$s (source désactivée)")
                     }
                 }
             }
@@ -340,35 +322,23 @@ private fun LazyListScope.searchResults(
     if (state.search.isEmpty()) {
         item(key = "nosource") {
             Hint(
-                if (state.enabledSources.isEmpty()) "Aucune source activée : activez-en une dans les réglages pour rechercher."
-                else "Toutes les sources activées sont déjà liées à cette œuvre."
+                if (state.enabledSources.isEmpty()) "Aucune source activée."
+                else "Toutes les sources sont déjà liées."
             )
         }
     }
     if (state.matchingTracked.isNotEmpty()) {
-        item(key = "title_matching") { SectionTitle("Dans vos lectures", state.matchingTracked.size.toString()) }
+        item(key = "title_matching") { SectionTitle("Déjà suivies", state.matchingTracked.size) }
         items(state.matchingTracked, key = { "m:" + itemKey(it) }) { item ->
-            TrackedCard(item, onClick = { onSelect(item.key) }, modifier = Modifier.animateItem())
+            TrackedRow(item, onClick = { onSelect(item.key) }, modifier = Modifier.animateItem())
         }
     }
     for (section in state.search) {
         val sid = section.source.id.value
         item(key = "src:$sid") {
-            Row(
-                Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 22.dp, bottom = 6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                SourceBadge(section.source.id, section.source.name)
-                Spacer(Modifier.weight(1f))
+            SectionTitle(section.source.name, section.results.size.takeIf { !section.loading && !section.failed }) {
                 AnimatedVisibility(section.loading, enter = fadeIn(), exit = fadeOut()) {
-                    CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
-                }
-                if (!section.loading && !section.failed) {
-                    Text(
-                        "${section.results.size} résultat" + if (section.results.size > 1) "s" else "",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+                    CircularProgressIndicator(Modifier.size(14.dp), strokeWidth = 2.dp)
                 }
             }
         }
@@ -376,11 +346,12 @@ private fun LazyListScope.searchResults(
             section.loading && section.results.isEmpty() -> items(3, key = { "ph:$sid:$it" }) { PlaceholderRow() }
             section.failed -> item(key = "fail:$sid") {
                 Column {
-                    Hint("Recherche impossible. " + (section.error ?: "Réessayez plus tard."))
+                    Hint(section.error ?: "Recherche impossible.")
                     section.challengeUrl?.let { url ->
                         Button(
                             onClick = { actions.onSolveChallenge(url) },
-                            modifier = Modifier.padding(horizontal = 20.dp),
+                            shape = MaterialTheme.shapes.small,
+                            modifier = Modifier.padding(horizontal = 16.dp),
                         ) { Text("Faire la vérification") }
                     }
                 }
@@ -400,91 +371,41 @@ private fun LazyListScope.searchResults(
     }
 }
 
-/** Bandeau d'information avec une action (pas de réseau, notifications coupées…). */
+/** Message sous l'en-tête (réseau, notifications, anti-robot, échec…), avec une action éventuelle. */
 @Composable
-private fun InfoBanner(title: String, text: String, action: String, onAction: () -> Unit) {
+private fun Notice(
+    title: String,
+    text: String? = null,
+    error: Boolean = false,
+    action: String? = null,
+    onAction: () -> Unit = {},
+) {
     Surface(
-        shape = MaterialTheme.shapes.medium,
-        color = MaterialTheme.colorScheme.secondaryContainer,
+        shape = MaterialTheme.shapes.small,
+        color = MaterialTheme.colorScheme.surfaceContainer,
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
     ) {
-        Row(Modifier.padding(start = 16.dp, end = 8.dp, top = 10.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text(title, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSecondaryContainer)
-                Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSecondaryContainer)
-            }
-            TextButton(onClick = onAction) { Text(action) }
-        }
-    }
-}
-
-/** Ajout d'une source : la recherche sert à trouver la même œuvre sur un autre site. */
-@Composable
-private fun LinkBanner(title: String, onCancel: () -> Unit) {
-    Surface(
-        shape = MaterialTheme.shapes.medium,
-        color = MaterialTheme.colorScheme.secondaryContainer,
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
-    ) {
-        Row(Modifier.padding(start = 16.dp, end = 8.dp, top = 10.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
+        Row(
+            Modifier.heightIn(min = 48.dp).padding(start = 14.dp, end = if (action != null) 4.dp else 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f).padding(vertical = 8.dp)) {
                 Text(
-                    "Ajouter une source à « $title »",
+                    title,
                     style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.onSecondaryContainer,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
+                    color = if (error) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
                 )
-                Text(
-                    "Touchez « Lier » sur la même œuvre dans un autre site. Le titre peut y être différent : modifiez la recherche si besoin.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSecondaryContainer,
-                )
+                if (text != null) {
+                    Text(
+                        text,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
-            TextButton(onClick = onCancel) { Text("Annuler") }
-        }
-    }
-}
-
-/** Échec de vérification (source entière ou œuvres) : les nouveautés peuvent manquer. */
-@Composable
-private fun ErrorBanner(title: String, text: String) {
-    Surface(
-        shape = MaterialTheme.shapes.medium,
-        color = MaterialTheme.colorScheme.errorContainer,
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
-    ) {
-        Row(Modifier.padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(
-                Icons.Filled.Warning, contentDescription = null,
-                tint = MaterialTheme.colorScheme.onErrorContainer, modifier = Modifier.size(20.dp),
-            )
-            Column(Modifier.padding(start = 12.dp)) {
-                Text(title, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onErrorContainer)
-                Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onErrorContainer)
-            }
-        }
-    }
-}
-
-/** Un site attend une vérification anti-robot : les nouveautés n'y sont plus détectées. */
-@Composable
-private fun ChallengeBanner(host: String, onSolve: () -> Unit) {
-    Surface(
-        shape = MaterialTheme.shapes.medium,
-        color = MaterialTheme.colorScheme.tertiaryContainer,
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
-    ) {
-        Row(Modifier.padding(start = 16.dp, end = 8.dp, top = 10.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text("Vérification requise", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onTertiaryContainer)
-                Text(
-                    "$host bloque les vérifications automatiques.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onTertiaryContainer,
-                )
-            }
-            Button(onClick = onSolve) { Text("Vérifier") }
+            if (action != null) TextButton(onClick = onAction) { Text(action) }
         }
     }
 }
@@ -492,26 +413,21 @@ private fun ChallengeBanner(host: String, onSolve: () -> Unit) {
 @Composable
 private fun Header(state: LibraryUiState, onOpenSettings: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().padding(start = 20.dp, end = 12.dp, top = 20.dp, bottom = 12.dp),
+        Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 12.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
-            Text(
-                "Fresko",
-                style = MaterialTheme.typography.displaySmall.merge(TextStyle(brush = FreskoColors.Brand)),
-            )
-            val n = state.tracked.size
-            val unread = state.toRead.size
-            val main = when {
-                n == 0 -> "Vos alertes de nouveaux chapitres"
-                unread == 0 -> "Tout est lu"
-                else -> "$unread à lire sur $n œuvre${if (n > 1) "s" else ""}"
+            Text("Fresko", style = MaterialTheme.typography.headlineMedium)
+            if (state.tracked.isNotEmpty() && state.lastCheck != null) {
+                Text(
+                    "Vérifié ${relativeTime(state.lastCheck)}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
-            val subtitle = if (n > 0 && state.lastCheck != null) "$main · vérifié ${relativeTime(state.lastCheck)}" else main
-            Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        FilledTonalIconButton(onClick = onOpenSettings) {
-            Icon(Icons.Filled.Settings, contentDescription = "Réglages")
+        IconButton(onClick = onOpenSettings) {
+            Icon(Icons.Filled.Settings, contentDescription = "Réglages", tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
@@ -523,7 +439,7 @@ private fun SearchField(query: String, onChange: (String) -> Unit, onClear: () -
         value = query,
         onValueChange = onChange,
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
-        placeholder = { Text("Rechercher une œuvre…") },
+        placeholder = { Text("Rechercher une œuvre") },
         leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
         trailingIcon = {
             if (query.isNotEmpty()) {
@@ -531,12 +447,12 @@ private fun SearchField(query: String, onChange: (String) -> Unit, onClear: () -
             }
         },
         singleLine = true,
-        shape = CircleShape,
+        shape = MaterialTheme.shapes.small,
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
         keyboardActions = KeyboardActions(onSearch = { keyboard?.hide() }),
         colors = TextFieldDefaults.colors(
-            focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+            focusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
             focusedIndicatorColor = Color.Transparent,
             unfocusedIndicatorColor = Color.Transparent,
             disabledIndicatorColor = Color.Transparent,
@@ -545,120 +461,84 @@ private fun SearchField(query: String, onChange: (String) -> Unit, onClear: () -
 }
 
 @Composable
-private fun SectionTitle(title: String, count: String?, modifier: Modifier = Modifier) {
+private fun SectionTitle(
+    title: String,
+    count: Int?,
+    modifier: Modifier = Modifier,
+    trailing: @Composable () -> Unit = {},
+) {
     Row(
-        modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 22.dp, bottom = 8.dp),
+        modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 24.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(title, style = MaterialTheme.typography.titleLarge)
         if (count != null) {
-            Spacer(Modifier.width(8.dp))
             Text(
-                count,
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSecondaryContainer,
-                modifier = Modifier
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.secondaryContainer)
-                    .padding(horizontal = 8.dp, vertical = 2.dp),
+                count.toString(),
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(start = 8.dp),
             )
         }
+        Spacer(Modifier.weight(1f))
+        trailing()
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
+/** Œuvre suivie : plus grande et en gras quand un chapitre est à lire, compacte sinon. */
 @Composable
-private fun TrackedCard(item: TrackedItem, onClick: () -> Unit, modifier: Modifier = Modifier) {
+private fun TrackedRow(item: TrackedItem, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val e = item.entity
-    Surface(
-        onClick = onClick,
-        shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.surfaceContainer,
-        modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 5.dp),
+    val unread = item.isUnread
+    val muted = MaterialTheme.colorScheme.onSurfaceVariant
+    Row(
+        modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Row(Modifier.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
-            Cover(item.cover.entity.coverUrl, e.title, item.cover.source.id, width = 66.dp, height = 94.dp)
-            Column(Modifier.weight(1f).padding(start = 14.dp, end = 4.dp)) {
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    // La source en tête d'abord.
-                    for (m in listOf(item.lead) + (item.members - item.lead)) SourceBadge(m.source.id, m.source.name)
-                    if (item.isUnread) NewBadge()
-                }
-                Spacer(Modifier.height(6.dp))
+        Cover(
+            item.cover.entity.coverUrl, e.title, item.cover.source.id,
+            width = if (unread) 64.dp else 48.dp, height = if (unread) 90.dp else 68.dp,
+        )
+        Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
+            Text(
+                e.title,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = if (unread) FontWeight.Bold else FontWeight.Normal,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Spacer(Modifier.height(2.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    e.title,
-                    style = MaterialTheme.typography.titleMedium,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
+                    shortChapter(e.chapterNumber, e.chapterLabel),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = if (unread) MaterialTheme.colorScheme.primary else muted,
+                    fontWeight = if (unread) FontWeight.Bold else FontWeight.Normal,
+                    maxLines = 1,
                 )
-                Spacer(Modifier.height(6.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        shortChapter(e.chapterNumber, e.chapterLabel) + if (item.isGroup) " · ${item.source.name}" else "",
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.primary,
-                        maxLines = 1,
-                    )
-                    e.chapterPublishedAt?.let {
-                        Text(
-                            "  ·  " + relativeTime(it),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f, fill = false),
-                        )
-                    }
-                    if (e.chapterEarlyAccess) {
-                        Spacer(Modifier.width(8.dp))
-                        EarlyAccessBadge()
-                    }
-                }
-                item.inError.firstOrNull()?.let { failed ->
-                    val err = failed.entity.checkError
-                    val where = if (item.isGroup) " (${failed.source.name})" else ""
-                    Spacer(Modifier.height(4.dp))
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            Icons.Filled.Warning, contentDescription = null,
-                            tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(14.dp),
-                        )
-                        Text(
-                            " Non vérifiée$where : $err",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.error,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                }
-                if (item.members.any { it.source.hasEarlyAccess && !it.entity.notifyEarlyAccess }) {
-                    Spacer(Modifier.height(4.dp))
-                    Text(
-                        "Accès anticipé ignoré",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
+                if (e.chapterEarlyAccess) EarlyAccessIcon(Modifier.padding(start = 4.dp))
+            }
+            Text(
+                // La source en tête d'abord.
+                (listOf(item.lead) + (item.members - item.lead)).joinToString(", ") { it.source.name },
+                style = MaterialTheme.typography.bodySmall,
+                color = muted,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (item.inError.isNotEmpty()) {
+                Text(
+                    "Échec de la vérification" +
+                        if (item.isGroup) " (${item.inError.joinToString(", ") { it.source.name }})" else "",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error,
+                )
             }
         }
+        e.chapterPublishedAt?.let {
+            Text(daysSince(it), style = MaterialTheme.typography.bodySmall, color = muted, maxLines = 1)
+        }
     }
-}
-
-@Composable
-private fun NewBadge() {
-    Text(
-        "NOUVEAU",
-        style = MaterialTheme.typography.labelSmall,
-        color = Color.White,
-        modifier = Modifier
-            .clip(CircleShape)
-            .background(FreskoColors.Brand)
-            .padding(horizontal = 7.dp, vertical = 3.dp),
-    )
 }
 
 @Composable
@@ -672,56 +552,34 @@ private fun SearchResultRow(
 ) {
     val info = result.info
     Row(
-        modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 7.dp),
+        modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Cover(info.coverUrl, info.title, info.key.sourceId, width = 50.dp, height = 72.dp, corner = 12.dp)
+        Cover(info.coverUrl, info.title, info.key.sourceId, width = 48.dp, height = 68.dp)
         Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
-            Text(info.title, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(info.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Normal, maxLines = 2, overflow = TextOverflow.Ellipsis)
             info.latestChapter?.let { ch ->
-                Spacer(Modifier.height(4.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        shortChapter(ch.number, ch.label) + (ch.publishedAtMillis?.let { "  ·  " + relativeTime(it) } ?: ""),
+                        shortChapter(ch.number, ch.label) + (ch.publishedAtMillis?.let { " · " + daysSince(it) } ?: ""),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f, fill = false),
                     )
-                    if (ch.isEarlyAccess) {
-                        Spacer(Modifier.width(6.dp))
-                        EarlyAccessBadge()
-                    }
+                    if (ch.isEarlyAccess) EarlyAccessIcon(Modifier.padding(start = 4.dp))
                 }
             }
         }
-        if (linking) {
-            if (result.inLinkedGroup) {
-                FilledTonalButton(onClick = {}, enabled = false, contentPadding = ButtonDefaults.ButtonWithIconContentPadding) {
-                    Icon(Icons.Filled.Check, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text("Liée")
-                }
-            } else {
-                Button(onClick = onLink, contentPadding = ButtonDefaults.ButtonWithIconContentPadding) {
-                    Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text("Lier")
-                }
-            }
-        } else if (result.tracked) {
-            FilledTonalButton(onClick = onOpenTracked, contentPadding = ButtonDefaults.ButtonWithIconContentPadding) {
-                Icon(Icons.Filled.Check, contentDescription = null, modifier = Modifier.size(18.dp))
-                Spacer(Modifier.width(6.dp))
-                Text("Suivie")
-            }
-        } else {
-            Button(onClick = onTrack, contentPadding = ButtonDefaults.ButtonWithIconContentPadding) {
-                Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(18.dp))
-                Spacer(Modifier.width(6.dp))
-                Text("Suivre")
-            }
+        when {
+            linking && result.inLinkedGroup -> TextButton(onClick = {}, enabled = false) { Text("Liée") }
+            linking -> FilledTonalButton(onClick = onLink, shape = MaterialTheme.shapes.small) { Text("Lier") }
+            result.tracked -> TextButton(
+                onClick = onOpenTracked,
+                colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurfaceVariant),
+            ) { Text("Suivie") }
+            else -> FilledTonalButton(onClick = onTrack, shape = MaterialTheme.shapes.small) { Text("Suivre") }
         }
     }
 }
@@ -729,10 +587,10 @@ private fun SearchResultRow(
 @Composable
 private fun PlaceholderRow() {
     Row(
-        Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 7.dp),
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Placeholder(Modifier.size(50.dp, 72.dp))
+        Placeholder(Modifier.size(48.dp, 68.dp))
         Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
             Placeholder(Modifier.fillMaxWidth(0.8f).height(14.dp))
             Spacer(Modifier.height(8.dp))
@@ -747,45 +605,31 @@ private fun Hint(text: String) {
         text,
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
+        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
     )
 }
 
 @Composable
-private fun EmptyState(sourceNames: List<String>, onRestoreBackup: () -> Unit) {
+private fun EmptyState(hasSource: Boolean, onRestoreBackup: () -> Unit) {
     Column(
-        Modifier.fillMaxWidth().padding(horizontal = 32.dp, vertical = 56.dp),
+        Modifier.fillMaxWidth().padding(horizontal = 32.dp, vertical = 64.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Image(
             painter = painterResource(R.drawable.fresko_mascot),
             contentDescription = null,
-            modifier = Modifier.size(180.dp),
+            modifier = Modifier.size(160.dp),
         )
-        Spacer(Modifier.height(16.dp))
-        Text("Ne ratez plus un chapitre", style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
-        Spacer(Modifier.height(8.dp))
-        val where = when (sourceNames.size) {
-            0 -> "vos sources"
-            1 -> sourceNames[0]
-            else -> sourceNames.dropLast(1).joinToString(", ") + " et " + sourceNames.last()
-        }
+        Spacer(Modifier.height(20.dp))
+        Text("Aucune œuvre suivie", style = MaterialTheme.typography.titleLarge)
+        Spacer(Modifier.height(4.dp))
         Text(
-            "Recherchez une œuvre sur $where, puis touchez « Suivre ». " +
-                "Fresko vous prévient à chaque nouvelle sortie.",
+            if (hasSource) "Cherchez un titre pour commencer." else "Activez une source dans les réglages.",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
         )
-        Spacer(Modifier.height(20.dp))
-        OutlinedButton(onClick = onRestoreBackup) { Text("Restaurer une sauvegarde") }
-        if (sourceNames.isEmpty()) {
-            Spacer(Modifier.height(8.dp))
-            Text(
-                "Aucune source activée : ouvrez les réglages.",
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.primary,
-            )
-        }
+        Spacer(Modifier.height(12.dp))
+        TextButton(onClick = onRestoreBackup) { Text("Restaurer une sauvegarde") }
     }
 }

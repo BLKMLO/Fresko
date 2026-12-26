@@ -68,7 +68,7 @@ class ScreenshotTest {
         work(demonic, "demon", "The Demon King Overrun by Heroes", 52.0, 95, read = true),
         work(asura, "sword", "Sword of the Undying", 30.0, 300, notifyEarly = false, read = true),
         work(demonic, "max", "Max Level Player", 158.0, 26 * 60, read = true),
-        work(asura, "raising", "Raising Villains the Right Way", 56.0, 4 * 24 * 60, read = true),
+        work(asura, "raising", "Raising Villains the Right Way", 56.0, 45 * 24 * 60, read = true),
     )
 
     private fun shot(
@@ -166,7 +166,7 @@ class ScreenshotTest {
     @Test fun confirmUntrackLight() = shot(
         "12-confirm-untrack", dark = false, multipleRoots = true,
         interact = {
-            compose.onNode(androidx.compose.ui.test.hasText("Ne plus suivre (toutes les sources)"), useUnmergedTree = true)
+            compose.onNode(androidx.compose.ui.test.hasText("Ne plus suivre"), useUnmergedTree = true)
                 .performScrollTo().performClick()
         },
     ) {
@@ -233,9 +233,9 @@ class ScreenshotTest {
 
     private val settingsState = SettingsUiState(
         sources = listOf(
-            SourceSetting(asura.id, asura.name, true, now - 4 * 60_000, 3),
-            SourceSetting(demonic.id, demonic.name, false, now - 9 * 60_000, 2),
-            SourceSetting(nato.id, nato.name, true, now - 4 * 60_000, 1, host = "www.saiyanmanga.com"),
+            SourceSetting(asura.id, asura.name, true, 3),
+            SourceSetting(demonic.id, demonic.name, false, 2),
+            SourceSetting(nato.id, nato.name, true, 1, host = "www.saiyanmanga.com"),
         ),
         intervalMinutes = 10,
         wifiOnly = true,
@@ -248,8 +248,13 @@ class ScreenshotTest {
 
     @Config(qualifiers = "w400dp-h1900dp-xhdpi")
     @Test fun settingsFullDark() = shot("6-settings-full", dark = true) {
-        SettingsContent(settingsState.copy(backup = settingsState.backup.copy(message = "Copie exportée : 6 œuvres.")))
+        SettingsContent(settingsState.copy(backup = settingsState.backup.copy(message = "6 œuvres exportées.")))
     }
+
+    @Test fun intervalMenuLight() = shot(
+        "15-interval-menu", dark = false, multipleRoots = true,
+        interact = { compose.onNode(androidx.compose.ui.test.hasText("10 min"), useUnmergedTree = true).performClick() },
+    ) { SettingsContent(settingsState) }
 
     /** Bandeaux : check manuel en attente de réseau (après 2 s), notifications coupées. */
     @Test fun bannersLight() = shot(

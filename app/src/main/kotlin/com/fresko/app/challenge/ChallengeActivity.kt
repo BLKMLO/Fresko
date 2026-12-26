@@ -101,9 +101,7 @@ class ChallengeActivity : ComponentActivity() {
                     Column(Modifier.padding(padding).fillMaxSize()) {
                         Surface(color = MaterialTheme.colorScheme.secondaryContainer, modifier = Modifier.fillMaxWidth()) {
                             Text(
-                                "Le site vérifie que vous n'êtes pas un robot. Faites la vérification " +
-                                    "ci-dessous : cette page se fermera toute seule ensuite. Si le site " +
-                                    "s'affiche sans se fermer, touchez « Terminé ».",
+                                "Passez la vérification. Si la page ne se ferme pas seule, touchez « Terminé ».",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSecondaryContainer,
                                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
