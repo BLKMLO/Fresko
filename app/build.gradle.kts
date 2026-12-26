@@ -12,8 +12,8 @@ android {
         applicationId = "com.fresko.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 12
-        versionName = "1.2.0"
+        versionCode = 13
+        versionName = "1.3.0"
     }
 
     // Signature : clé fournie par la CI (secrets GitHub) si présente, sinon clé debug.

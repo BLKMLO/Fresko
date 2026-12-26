@@ -3,6 +3,8 @@
 Ce fichier est le journal de bord du projet, tenu par l'assistant (Claude Code).
 **Il est mis à jour à chaque session.** Règle du dépôt : tout est publié sur `main`,
 jamais sur une autre branche.
+L'utilisateur veut un travail **autonome** (2026-12-26 : « fais tout sans mes autorisations ») :
+pour une demande sur Fresko, aller au bout (commit, push sur `main`, release) sans demander.
 
 ## Objectif
 
@@ -534,4 +536,4 @@ soit `octets/jour ≈ (1440 / intervalle_min) × N_œuvres_NatoManga × 254` (bo
 - Constat : depuis le serveur de dev, `api.asurascans.com` répond désormais un défi Cloudflare
   (403, « Just a moment »), jamais vu avant sur Asura. Le mécanisme anti-robot est commun à
   toutes les sources ; comportement sur le téléphone **non vérifié**.
-- Non testé sur appareil. Pas de release (non demandée).
+- Non testé sur appareil. Release v1.3.0 (versionCode 13) demandée ensuite par l'utilisateur.
