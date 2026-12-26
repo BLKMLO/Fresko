@@ -511,4 +511,6 @@ soit `octets/jour ≈ (1440 / intervalle_min) × N_œuvres_NatoManga × 254` (bo
   l'accueil (réglage visible dans la fiche), `SourceStyle`, cause de l'erreur sur la ligne d'une
   œuvre (elle est dans la fiche). Couleur des notifications : bleu de l'icône.
 - `FormatTest` (4 tests) ; captures refaites, 15 (menu de fréquence) ajoutée. Conteneur recréé :
-  SDK et miroir réinstallés. Pas de release (non demandée). Non testé sur appareil.
+  SDK et miroir réinstallés. 100 tests unitaires distincts, 0 échec. Non testé sur appareil.
+- Release v1.2.0 demandée ensuite par l'utilisateur (versionCode 12), lancée avec
+  `gh api repos/BLKMLO/Fresko/actions/workflows/release.yml/dispatches` (`ref=main`, `inputs[version]`).
